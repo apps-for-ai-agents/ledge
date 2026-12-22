@@ -446,7 +446,6 @@ impl<'a> World<'a> {
         if climbing {
             s.flags |= F_CLIMB;
             if jpress {
-                climbing = false;
                 s.flags &= !F_CLIMB;
                 s.vy = -p.v0;
                 s.coyote = 0;
@@ -500,7 +499,6 @@ impl<'a> World<'a> {
             s.vy = -p.v0;
             s.buffer = 0;
             s.coyote = 0;
-            grounded = false;
             s.riding = -1;
             s.event |= EV_JUMP;
         }
@@ -512,7 +510,7 @@ impl<'a> World<'a> {
         let feet_before = s.y + p.ph;
         let vy = s.vy;
         let blocked = self.move_y(s, vy, down);
-        grounded = false;
+        let mut grounded = false;
         s.riding = -1;
         if blocked {
             if vy > 0 {

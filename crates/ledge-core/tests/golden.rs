@@ -5,7 +5,7 @@ fn expectation(stem: &str) -> (&'static str, Option<&'static str>) {
     match stem {
         s if s.starts_with("beatable_") => ("beatable", None),
         "topdown_maze" | "door_key" => ("beatable", None),
-        "impossible_jump" => ("unbeatable", Some("goal_unreachable")),
+        "impossible_jump" | "impossible_ledge4" => ("unbeatable", Some("goal_unreachable")),
         "coin_unreachable" => ("beatable_with_errors", Some("unreachable")),
         "coins_skipped" => ("beatable_with_errors", Some("softlock")),
         s if s.starts_with("softlock") => ("beatable_with_errors", Some("softlock")),

@@ -455,12 +455,16 @@ fn explain_unreachable(ctx: &mut Ctx, base_graph: &Graph, ts: &[Target], beatabl
                 continue;
             }
             let (x, y) = ((i as i32) % lvl.w, (i as i32) / lvl.w);
+            let roof = |xx: i32| y == 0 || lvl.tile(xx, y - 1) == Tile::Solid;
+            if !roof(x) {
+                continue;
+            }
             let mut x0 = x;
-            while x0 > 0 && lvl.tile(x0 - 1, y) == Tile::Solid && lvl.tile(x0 - 1, y + 1) != Tile::Solid {
+            while x0 > 0 && lvl.tile(x0 - 1, y) == Tile::Solid && lvl.tile(x0 - 1, y + 1) != Tile::Solid && roof(x0 - 1) {
                 x0 -= 1;
             }
             let mut x1 = x;
-            while x1 + 1 < lvl.w && lvl.tile(x1 + 1, y) == Tile::Solid && lvl.tile(x1 + 1, y + 1) != Tile::Solid {
+            while x1 + 1 < lvl.w && lvl.tile(x1 + 1, y) == Tile::Solid && lvl.tile(x1 + 1, y + 1) != Tile::Solid && roof(x1 + 1) {
                 x1 += 1;
             }
             let mut cnt = 0;
@@ -715,6 +719,12 @@ pub fn check(lvl: &Level) -> Report {
             frames = rr.1;
             r.diags.push(Diag::new(Severity::Warning, "replay_fallback", None, "internal: coin route did not replay; using the direct route".into()));
         }
+        if end.won() {
+            trace = simplify(&world, trace, end.coins.count_ones());
+            let rr = world.run(&trace);
+            end = rr.0;
+            frames = rr.1;
+        }
         r.beatable = end.won();
         r.frames = frames as u32;
         r.coins_got = end.coins.count_ones() as usize;
@@ -795,6 +805,73 @@ pub fn check(lvl: &Level) -> Report {
     r.states = ctx.states;
     r.searches = ctx.searches;
     r
+}
+
+fn simplify(world: &World, mut tr: Vec<u8>, coins: u32) -> Vec<u8> {
+    let ok = |t: &[u8], limit: usize| {
+        let (s, f) = world.run(t);
+        s.won() && s.coins.count_ones() >= coins && f <= limit
+    };
+    let mut limit = world.run(&tr).1;
+    let mut i = 0;
+    while i < tr.len() {
+        if tr[i] & BTN_J != 0 && (i == 0 || tr[i - 1] & BTN_J == 0) {
+            let mut j = i;
+            while j < tr.len() && tr[j] & BTN_J != 0 {
+                j += 1;
+            }
+            let mut c = tr.clone();
+            for b in &mut c[i..j] {
+                *b &= !BTN_J;
+            }
+            if ok(&c, limit) {
+                tr = c;
+                limit = world.run(&tr).1;
+                continue;
+            }
+            i = j;
+        } else {
+            i += 1;
+        }
+    }
+    let mut i = 1;
+    while i + 1 < tr.len() {
+        if tr[i] != tr[i - 1] && tr[i - 1] == tr[i + 1] && tr[i] & BTN_J == 0 {
+            let mut c = tr.clone();
+            c[i] = tr[i - 1];
+            if ok(&c, limit) {
+                tr = c;
+                limit = world.run(&tr).1;
+            }
+        }
+        i += 1;
+    }
+    let mut i = 0;
+    while i < tr.len() {
+        if tr[i] == 0 {
+            let mut j = i;
+            while j < tr.len() && tr[j] == 0 {
+                j += 1;
+            }
+            if j < tr.len() && j - i <= 8 {
+                let mut c = tr.clone();
+                let fill = tr[j] & !BTN_J;
+                for b in &mut c[i..j] {
+                    *b = fill;
+                }
+                if fill != 0 && ok(&c, limit) {
+                    tr = c;
+                    limit = world.run(&tr).1;
+                }
+            }
+            i = j;
+        } else {
+            i += 1;
+        }
+    }
+    let (_, f) = world.run(&tr);
+    tr.truncate(f);
+    tr
 }
 
 fn coin_route(ctx: &mut Ctx, sr: &Searcher, world: &World, target: u64) -> Option<Vec<u8>> {
