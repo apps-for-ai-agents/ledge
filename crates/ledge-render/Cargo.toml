@@ -1,0 +1,17 @@
+[package]
+name = "ledge-render"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ledge-core = { path = "../ledge-core" }
+miniz_oxide = { version = "0.8", optional = true }
+
+[features]
+default = ["png"]
+png = ["dep:miniz_oxide"]
+
+[[example]]
+name = "shot"
+required-features = ["png"]
