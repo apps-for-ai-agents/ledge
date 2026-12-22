@@ -72,7 +72,11 @@ state as the representative:
   being dropped, so slow motion (climbing, creeping into a gap) still makes progress.
 
 Searches stop at the level time limit or 2.5 million nodes; a capped search is reported.
-Typical numbers on an M-series Mac: static levels 3-75 ms, levels with movers 0.3-0.8 s.
+On an M4 Max the 20 test and demo levels check in 2-731 ms (median 26 ms, on a loaded
+machine); a random 160x40 level takes 2.8 s and a 400x60 one 2.5 s with about 780 MB peak
+memory.
+`ledge-core` is built at `opt-level = 3` even in the size-optimised release profile: it is
+2-3x faster than `z` for about 50 KB of binary.
 
 After a win is found the trace is simplified: jump presses that are not needed are removed,
 one-frame wiggles are flattened, and short idle gaps are filled with the next direction, each
@@ -121,3 +125,89 @@ the GIF renderer and the browser build all use the same encoding.
   any solution must replay to a win with the same frames and coins, the trace must survive
   encode/decode, check must be deterministic, and the player must never end a frame inside a
   wall.
+
+## Renderer (`ledge-render`)
+
+Frames are palette-indexed, one byte per pixel into a fixed 32-colour palette, so the same
+frame feeds the PNG encoder, the GIF encoder and the browser (via `to_rgba`). Everything is
+drawn in code, procedurally or from small pixel maps written as strings where each character
+names a palette colour; no image files are loaded. Solid tiles are 12x8 bricks with a lit top
+edge when open above; one-way tiles are planks; ladders, spikes (sized to the kill box), coins,
+keys, doors, the goal pennant, enemies (eyes follow their direction), moving platforms and the
+player (standing, jumping and climbing poses; a top-down variant) are pixel maps. Marks for
+diagnostics are coloured boxes with a label plate that flips to stay inside the frame; errors add
+a corner badge so the tile stays visible. Text uses a 5x7 pixel font with 57 glyphs.
+
+PNG output is 8-bit indexed (colour type 3) with a 32-entry palette, filter 0, zlib by
+`miniz_oxide` at level 9 and a small bitwise CRC32. GIF output is GIF89a with a global
+32-colour table and a loop block; after the first frame each frame covers only the bounding box
+of changed pixels, and pixels go through a hand-written LZW encoder (minimum code size 5, a
+4096x32 child table instead of a hash map). `render_run` adds a trail dot every 3 physics frames
+and holds the last frame for about a second.
+
+## Importer (`ledge-import`)
+
+The importer turns LDtk and Tiled maps into Ledge text by deciding one map character per tile,
+and records each decision in `notes`. An explicit `ledge` value always wins: a field on an LDtk
+entity, a property on a Tiled tile, tileset, layer or object, or an LDtk IntGrid value whose
+identifier is itself a map character. Otherwise names are split into words (case and plurals
+folded) and matched: wall/ground/solid/block/terrain/collision `#`; platform/one-way `=`;
+ladder `H`; spike/hazard/lava/death `^`; player/hero/start/spawn `@`; goal/exit/finish/flag `G`;
+coin/gem/collectible/pickup/item `o`; key `k`; door/lock/gate `D`; enemy/mob/monster/slime `E`;
+moving platform/elevator `M`. Layers named background, foreground, decor, parallax or sky are
+skipped, and a tile layer that is solid only by name but covers nearly the whole map is read as
+floor. LDtk entities sit on their grid cell; Tiled objects sit on the tile under their centre.
+An LDtk point field or a Tiled polyline becomes an `entities:` path when straight, a grid mover
+otherwise. When two things land on one tile the more important one wins (start/goal, door/key,
+coin, enemy, spikes, ladder, platform, solid). The result always re-parses; a missing start or
+goal becomes a note. Supported inputs: LDtk JSON (also with separate `.ldtkl` level files),
+Tiled JSON and TMX with CSV, base64, zlib and gzip data, external tilesets, templates and
+infinite maps. Not supported: non-orthogonal maps, zstd, per-tile collision shapes, rotation.
+
+## Browser build (`ledge-web`, `web/`)
+
+`crates/ledge-web` compiles `ledge-core` and `ledge-render` (without PNG) to a
+`wasm32-unknown-unknown` module with no imports and no wasm-bindgen: plain `extern "C"` exports
+work on one global state in a `thread_local` cell (level, player state, last report, solution,
+replay inputs, RGBA buffer). Text goes in through `alloc`/`load`; results come back as pointer and
+length into the exported memory. `scripts/build-web.sh` builds it and runs `wasm-opt -Oz`
+(267 KB, 113 KB gzipped).
+
+`web/app.js` steps the game at a fixed 60 Hz on `requestAnimationFrame` with an accumulator.
+Each step's button byte comes from held keys plus keys tapped since the last step, so a keyboard
+run is the same byte stream `ledge play --inputs` replays, and the solver's inputs replay to the
+same frame as in the CLI. `render()` returns RGBA that is drawn at the level's own size and
+scaled by CSS with `image-rendering: pixelated`. `check()` runs after the first frame and fills
+the diagnostics panel; hovering a diagnostic marks its tile and its take-off tile.
+
+`ledge play --web` writes one self-contained HTML file: it fills three empty script tags in
+`web/index.html` (`ledge-wasm` with the base64 of the raw-deflated module and
+`data-deflate="raw"`, `ledge-level` with the base64 level text, `ledge-inputs` with an input
+string) and inlines `app.js`. The page inflates the module with `DecompressionStream`. The CLI's
+`build.rs` deflates `web/ledge.wasm` at build time, which keeps the CLI under 1 MB on macOS.
+
+## CLI and MCP server (`ledge`)
+
+The CLI is a thin layer over the core: `check`, `solve`, `render`, `play`, `new`, `import`,
+`mcp`, `bench`, `legend`. Exit codes: 0 beatable with no errors, 1 problems found, 2 unusable
+input.
+
+`ledge mcp` speaks MCP over stdio: newline-delimited JSON-RPC 2.0, `initialize` (protocol
+versions 2024-11-05 to 2025-11-25), `ping`, `tools/list`, `tools/call`, empty resource and
+prompt lists. Tools: `level_guide` (returns AGENTS.md, compiled in), `level_new`, `level_write`,
+`level_edit` (tile sets, rectangle fills, row replacement, header keys, resize; the file is
+re-serialised, so comments are dropped), `level_read` (with a coordinate ruler), `level_check`,
+`level_solve`, `level_replay`, `level_render` (PNG returned inline as an image) and
+`level_import`. Writing and editing tools re-check the level and return the report, so an agent
+sees the effect of each edit without another call. Reports are returned both as text and as
+`structuredContent` JSON. Tool failures come back as `isError` results; unknown tools and
+methods as JSON-RPC errors.
+
+## Demo
+
+`demo/agent-loop.sh` replays the agent loop with the CLI and raw MCP messages. The edit it
+applies is the one Claude Code made in a real headless run with only the ledge MCP server
+(`demo/claude-run.txt`). `demo/make-video.sh` renders the 10 s video: a terminal scene and the
+single-file browser page are captured frame by frame in headless Chromium with Playwright's
+paused clock (so playback speed is exact), then encoded with ffmpeg to `docs/demo.mp4` and
+`docs/demo.gif`.
