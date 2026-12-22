@@ -144,7 +144,7 @@ with `ledge import`.
 
 Integer fixed-step physics at 60 steps per second, so a run is a pure function of the level text
 and the input bytes. The golden tests (every report, the solver's exact inputs and state counts,
-and rendered PNG and GIF files) match byte for byte on macOS arm64 and Linux x86_64, and the
+and rendered PNG and GIF files) match byte for byte on macOS arm64, Linux x86_64 and Windows x86_64, and the
 browser replays the solver's inputs to the same frame. The solver is a breadth-first search over
 physics states with buckets sized from the physics constants. Details and known limits are in
 [DESIGN.md](DESIGN.md).
