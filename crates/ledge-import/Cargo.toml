@@ -1,0 +1,10 @@
+[package]
+name = "ledge-import"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ledge-core = { path = "../ledge-core" }
+serde_json = "1"
+miniz_oxide = "0.8"

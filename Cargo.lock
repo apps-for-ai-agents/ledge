@@ -75,6 +75,8 @@ name = "ledge"
 version = "0.1.0"
 dependencies = [
  "ledge-core",
+ "ledge-import",
+ "ledge-render",
  "miniz_oxide",
  "serde_json",
 ]
@@ -87,10 +89,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "ledge-import"
+version = "0.1.0"
+dependencies = [
+ "ledge-core",
+ "miniz_oxide",
+ "serde_json",
+]
+
+[[package]]
+name = "ledge-render"
+version = "0.1.0"
+dependencies = [
+ "ledge-core",
+ "miniz_oxide",
+]
+
+[[package]]
 name = "ledge-web"
 version = "0.1.0"
 dependencies = [
  "ledge-core",
+ "ledge-render",
 ]
 
 [[package]]

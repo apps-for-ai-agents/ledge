@@ -14,6 +14,9 @@ codegen-units = 1
 panic = "abort"
 strip = true
 
+[profile.release.package.ledge-core]
+opt-level = 3
+
 [profile.dev]
 opt-level = 1
 

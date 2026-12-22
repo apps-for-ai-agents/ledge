@@ -443,6 +443,9 @@
     try {
       const t = tag('ledge-wasm');
       bytes = t ? b64(t) : await (await fetch('ledge.wasm')).arrayBuffer();
+      if (t && $('ledge-wasm').dataset.deflate) {
+        bytes = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+      }
       w = (await WebAssembly.instantiate(bytes, {})).instance.exports;
     } catch (e) {
       setStatus('engine not loaded', 'err');

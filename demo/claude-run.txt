@@ -1,0 +1,43 @@
+Claude Code (claude-opus-5-5), headless, only the ledge MCP server and no built-in tools.
+Prompt: There is a platformer level at sky.lvl that players say they cannot finish. Use the ledge tools to find out why and fix the level so it is beatable with the default physics (do not change the jump or speed header lines). Stop when level_check reports it beatable with no errors, then reply with one or two sentences: what was wrong and what you changed.
+
+tool call: level_check {"path": "sky.lvl"}
+result: {"beatable":false,"check_ms":240.3,"coins":{"collected":0,"total":3},"diagnostics":[{"at":[22,3],"code":"goal_unreachable","fix":"lower the goal or add a step so no jump is taller than 3.0 tiles (or set `jump: 3.8`)","from":[18,7],"max":3,"message":"unreachable: goal at (22,3) needs a 3.8-tile jump, max is 3.0 (from (18,7))","needs":3.8,"severity":"error"}],"errors":1,"height":11,"mode":"platformer","name":"Sky steps","physics":{"gap_tiles":5.83,"jump_tiles":3,"run_tiles_per_s":6.01},"played":true,"search":{"searches":20,"states":645687},"summary":"NOT beatable","width":28}
+tool call: level_read {"path": "sky.lvl"}
+result: name: Sky steps
+map:
+############################
+#..........................#
+#..........................#
+#.....................G....#
+#....................####..#
+#..........................#
+#..........o...............#
+#.........###.......o......#
+#...o..............###.....#
+#@.........................#
+############################
+
+with coordinates:
+     0         1         2       
+     0123456789012345678901234567
+  0  ############################
+  1  #..........................#
+  2  #..........................#
+  3  #.....................G....#
+  4  #....................####..#
+  5  #..........................#
+  6  #..........o...............#
+  7  #.........###.......o......#
+  8  #...o..............###.....#
+  9  #@.........................#
+ 10  ############################
+tool call: level_guide {}
+result: (AGENTS.md, 129 lines)
+tool call: level_edit {"path": "sky.lvl", "fill": [{"x0": 16, "y0": 6, "x1": 17, "y1": 6, "tile": "#"}]}
+result: {"beatable":true,"check_ms":34.4,"coins":{"collected":3,"total":3},"diagnostics":[{"code":"beatable","message":"beatable in 4.1 s, 3 of 3 coins","severity":"info"}],"errors":0,"frames":248,"height":11,"mode":"platformer","name":"Sky steps","physics":{"gap_tiles":5.83,"jump_tiles":3,"run_tiles_per_s":6.01},"played":true,"search":{"searches":5,"states":86707},"solution":"R31 RJ1 R29 RJ17 R2 .2 R43 RJ10 R52 J7 LJ4 L14 .1 R5 RJ16 R14","summary":"beatable in 4.1 s, 3 of 3 coins","time_s":4.13,"width":28}
+tool call: level_check {"path": "sky.lvl"}
+result: {"beatable":true,"check_ms":34.5,"coins":{"collected":3,"total":3},"diagnostics":[{"code":"beatable","message":"beatable in 4.1 s, 3 of 3 coins","severity":"info"}],"errors":0,"frames":248,"height":11,"mode":"platformer","name":"Sky steps","physics":{"gap_tiles":5.83,"jump_tiles":3,"run_tiles_per_s":6.01},"played":true,"search":{"searches":5,"states":86707},"solution":"R31 RJ1 R29 RJ17 R2 .2 R43 RJ10 R52 J7 LJ4 L14 .1 R5 RJ16 R14","summary":"beatable in 4.1 s, 3 of 3 coins","time_s":4.13,"width":28}
+agent: I added a 2-tile solid step at (16–17, 6) so no jump is taller than 3 tiles. Before that, the goal ledge at (22,3) needed a 3.8-tile jump from the highest platform at (18,7), and the default limit is 3.0. `level_check` now reports the level beatable with no errors and all 3 coins collected, and the jump and speed settings are unchanged.
+
+finished: 6 turns, 15.3 s

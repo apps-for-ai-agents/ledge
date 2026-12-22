@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- hand-made fixture: top-down maze with a key and a locked door -->
+<map version="1.10" tiledversion="1.10.2" orientation="orthogonal" renderorder="right-down" width="12" height="8" tilewidth="16" tileheight="16" infinite="0" nextlayerid="5" nextobjectid="8">
+ <properties>
+  <property name="mode" value="topdown"/>
+  <property name="name" value="Dungeon &amp; key"/>
+ </properties>
+ <tileset firstgid="1" source="dungeon.tsx"/>
+ <layer id="1" name="Floor" width="12" height="8">
+  <data encoding="csv">
+0,0,0,0,0,0,0,0,0,0,0,0,
+0,2,2,2,0,2,2,2,2,2,2,0,
+0,2,0,2,0,2,0,0,0,0,2,0,
+0,2,0,2,2,2,0,2,2,0,2,0,
+0,2,0,0,0,0,0,2,2,0,2,0,
+0,2,2,2,2,2,2,2,0,0,2,0,
+0,0,0,0,0,0,2,2,2,0,2,0,
+0,0,0,0,0,0,0,0,0,0,0,0
+</data>
+ </layer>
+ <layer id="2" name="Walls" width="12" height="8">
+  <data encoding="csv">
+1,1,1,1,1,1,1,1,1,1,1,1,
+1,0,0,0,1,0,0,0,0,0,0,1,
+1,0,1,0,1,0,1,1,1,1,0,1,
+1,0,1,0,0,0,1,0,0,1,0,1,
+1,0,1,1,1,1,1,0,0,1,0,1,
+1,0,0,0,0,0,0,0,1,1,0,1,
+1,1,1,1,1,1,0,0,0,1,0,1,
+1,1,1,1,1,1,1,1,1,1,1,1
+</data>
+ </layer>
+ <objectgroup id="3" name="Things">
+  <object id="1" name="Start" x="24" y="24">
+   <point/>
+  </object>
+  <object id="2" name="" type="key" x="16" y="80" width="16" height="16"/>
+  <object id="3" gid="3" x="160" y="80" width="16" height="16"/>
+  <object id="4" name="Exit" x="160" y="96" width="16" height="16"/>
+ </objectgroup>
+ <objectgroup id="4" name="Coins">
+  <object id="5" x="112" y="48" width="16" height="16"/>
+ </objectgroup>
+</map>

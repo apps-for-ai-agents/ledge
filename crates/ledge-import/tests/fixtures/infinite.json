@@ -1,0 +1,110 @@
+{
+ "type": "map",
+ "version": "1.10",
+ "tiledversion": "1.10.2",
+ "orientation": "orthogonal",
+ "renderorder": "right-down",
+ "infinite": true,
+ "width": 16,
+ "height": 16,
+ "tilewidth": 16,
+ "tileheight": 16,
+ "nextlayerid": 3,
+ "nextobjectid": 3,
+ "compressionlevel": -1,
+ "tilesets": [
+  {
+   "firstgid": 1,
+   "name": "t",
+   "columns": 2,
+   "tilecount": 2,
+   "tilewidth": 16,
+   "tileheight": 16,
+   "image": "t.png",
+   "imagewidth": 32,
+   "imageheight": 16,
+   "margin": 0,
+   "spacing": 0,
+   "tiles": [
+    {
+     "id": 1,
+     "type": "Spikes"
+    }
+   ]
+  }
+ ],
+ "layers": [
+  {
+   "id": 1,
+   "name": "Terrain",
+   "type": "tilelayer",
+   "encoding": "base64",
+   "compression": "gzip",
+   "startx": -8,
+   "starty": 0,
+   "width": 16,
+   "height": 16,
+   "x": 0,
+   "y": 0,
+   "opacity": 1,
+   "visible": true,
+   "chunks": [
+    {
+     "x": -8,
+     "y": 0,
+     "width": 8,
+     "height": 8,
+     "data": "H4sIAAAAAAAC/2NkYGBgJIDxgaEgj46ZoBjEBgBmETdlAAEAAA=="
+    },
+    {
+     "x": 0,
+     "y": 0,
+     "width": 8,
+     "height": 8,
+     "data": "H4sIAAAAAAAC/2NkYGBgxIPxgaEgTwgDAKSeL4kAAQAA"
+    },
+    {
+     "x": 0,
+     "y": 8,
+     "width": 8,
+     "height": 8,
+     "data": "H4sIAAAAAAAC/2NgGNkAAFiFlg0AAQAA"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "name": "Spawns",
+   "type": "objectgroup",
+   "draworder": "topdown",
+   "x": 0,
+   "y": 0,
+   "opacity": 1,
+   "visible": true,
+   "objects": [
+    {
+     "id": 1,
+     "name": "PlayerSpawn",
+     "type": "",
+     "x": -112,
+     "y": 96,
+     "width": 16,
+     "height": 16,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 2,
+     "name": "LevelEnd",
+     "type": "",
+     "x": 80,
+     "y": 96,
+     "width": 16,
+     "height": 16,
+     "rotation": 0,
+     "visible": true
+    }
+   ]
+  }
+ ]
+}

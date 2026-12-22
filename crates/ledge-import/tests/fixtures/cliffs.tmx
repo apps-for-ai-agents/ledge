@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.10.2" orientation="orthogonal" renderorder="right-down" width="30" height="10" tilewidth="32" tileheight="32" infinite="0" nextlayerid="6" nextobjectid="6">
+ <tileset firstgid="1" name="cliffs" tilewidth="32" tileheight="32" tilecount="2" columns="2">
+  <image source="cliffs.png" width="64" height="32"/>
+ </tileset>
+ <group id="4" name="Level">
+  <layer id="1" name="Collision" width="30" height="10">
+   <data encoding="base64" compression="zlib">
+   eNpjZGBgYBwgTG8wai/5ZuCKN2xyg9m/tEiDwzldMQ4yDADXSABf
+   </data>
+  </layer>
+  <layer id="2" name="Hazards" width="30" height="10">
+   <data encoding="base64" compression="zlib">
+   eNpjYBgFo2AUjAIIYILiwQoABygABQ==
+   </data>
+  </layer>
+ </group>
+ <objectgroup id="3" name="Entities">
+  <object id="1" name="hero" x="32" y="256" width="32" height="32"/>
+  <object id="2" type="Coin" x="96" y="224" width="32" height="32"/>
+  <object id="3" type="Coin" x="320" y="160" width="32" height="32"/>
+  <object id="4" type="Coin" x="576" y="96" width="32" height="32"/>
+  <object id="5" name="flag" x="832" y="96" width="32" height="32"/>
+ </objectgroup>
+</map>

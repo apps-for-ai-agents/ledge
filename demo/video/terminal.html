@@ -1,0 +1,60 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+html, body { margin: 0; background: #0f1115; color: #d6d9de; width: 1280px; height: 720px; overflow: hidden; }
+body { font: 17px/1.55 ui-monospace, "SF Mono", Menlo, monospace; }
+.top { padding: 22px 40px 0; color: #7d8590; font: 15px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+.top b { color: #d6d9de; font-weight: 600; }
+.term { margin: 14px 40px 0; height: 236px; }
+.l { opacity: 0; white-space: pre; }
+.tool { color: #8ab4f8; }
+.err { color: #f07178; }
+.ok { color: #7fd88f; }
+.dim { color: #7d8590; }
+.agent { color: #e6c07b; }
+.stage { position: absolute; left: 192px; top: 300px; width: 896px; height: 396px; }
+.stage img { position: absolute; left: 0; top: 0; image-rendering: pixelated; opacity: 0; }
+.box { position: absolute; left: 512px; top: 214px; width: 64px; height: 32px; outline: 3px solid #e6c07b; outline-offset: 1px; opacity: 0; }
+</style>
+</head>
+<body>
+<div class="top"><b>Claude Code fixes a level it cannot finish, through the ledge MCP server.</b> Real run (15 s), shown 3x faster.</div>
+<div class="term">
+<div class="l" data-t="200"><span class="tool">● level_check</span> sky.lvl</div>
+<div class="l" data-t="650">  <span class="err">error</span>  unreachable: goal at (22,3) needs a 3.8-tile jump, max is 3.0 (from (18,7))</div>
+<div class="l" data-t="800">  <span class="err">NOT beatable</span>  <span class="dim">645,687 states, 240 ms</span></div>
+<div class="l" data-t="2300"><span class="tool">● level_edit</span> sky.lvl  fill (16,6)-(17,6) with "#"</div>
+<div class="l" data-t="2800">  <span class="ok">beatable in 4.1 s, 3 of 3 coins</span>  <span class="dim">86,707 states, 34 ms</span></div>
+<div class="l" data-t="3500"><span class="agent">agent:</span> I added a 2-tile solid step at (16–17, 6) so no jump is taller than 3 tiles.</div>
+<div class="l" data-t="4300"><span class="dim">$</span> ledge play sky.lvl --web</div>
+</div>
+<div class="stage">
+<img id="a" src="sky-before.png" data-t="650">
+<img id="b" src="sky-after.png" data-t="2800">
+<div class="box" id="box" data-t="2800"></div>
+</div>
+<script>
+let t0 = null;
+window.go = () => { t0 = performance.now(); };
+const items = [...document.querySelectorAll('[data-t]')];
+const a = document.getElementById('a');
+const b = document.getElementById('b');
+const box = document.getElementById('box');
+function show(t) {
+  for (const el of items) {
+    const on = t >= +el.dataset.t;
+    el.style.opacity = on ? 1 : 0;
+  }
+  if (t >= +b.dataset.t) a.style.opacity = 0;
+  if (t >= +box.dataset.t) box.style.opacity = 0.55 + 0.45 * Math.cos((t - box.dataset.t) / 160);
+}
+function tick() {
+  show(t0 === null ? -1 : performance.now() - t0);
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
