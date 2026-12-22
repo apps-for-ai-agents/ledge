@@ -1,0 +1,15 @@
+[package]
+name = "ledge"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "A 1 MB 2D game engine that plays your level headless and tells the agent why nobody can finish it."
+
+[[bin]]
+name = "ledge"
+path = "src/main.rs"
+
+[dependencies]
+ledge-core = { path = "../ledge-core" }
+serde_json = "1"
+miniz_oxide = "0.8"
