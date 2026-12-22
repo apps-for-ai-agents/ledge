@@ -1,4 +1,8 @@
-**Godot for AI agents.** A 1 MB 2D game engine that plays your level headless and tells the agent why nobody can finish it.
+# Ledge
+
+Godot for AI agents. A 1 MB 2D game engine that plays your level headless and tells the agent why nobody can finish it.
+
+*Not affiliated with the Godot Foundation or the Godot Engine project.*
 
 ![Claude Code fixes a level through the ledge MCP server, then the browser build replays the solver's run](docs/demo.gif)
 
