@@ -178,13 +178,14 @@ fn reached_node(g: &Graph, t: Target) -> Option<u32> {
 struct Mods<'m> {
     jump: f64,
     speed: f64,
-    spikes: Option<&'m [bool]>,
+    removed: Option<&'m [bool]>,
     enemies: u32,
     extra_keys: u8,
 }
 
 struct Ctx<'l> {
     lvl: &'l Level,
+    stand: std::collections::HashSet<(i32, i32)>,
     horizon: u32,
     states: usize,
     searches: usize,
@@ -199,7 +200,7 @@ impl<'l> Ctx<'l> {
         self.budget -= 1;
         let phys = Phys::new(self.lvl, if m.jump > 0.0 { m.jump } else { 1.0 }, if m.speed > 0.0 { m.speed } else { 1.0 });
         let mut world = World::with_phys(self.lvl, phys);
-        world.removed_spikes = m.spikes;
+        world.removed = m.removed;
         world.removed_enemies = m.enemies;
         world.extra_keys = m.extra_keys;
         let sr = Searcher::new(&world);
@@ -217,6 +218,21 @@ impl<'l> Ctx<'l> {
     fn takeoff(&self, g: &Graph, v: u32, phys: &Phys) -> (i32, i32) {
         let path = g.path_nodes(v);
         let world = World::with_phys(self.lvl, *phys);
+        if !self.stand.is_empty() {
+            let mut last = world.feet_tile(&g.nodes[0].st);
+            for &n in path.iter().take(path.len().saturating_sub(1)) {
+                let s = &g.nodes[n as usize].st;
+                if s.grounded() || s.climbing() {
+                    let ft = world.feet_tile(s);
+                    if self.stand.contains(&ft) {
+                        last = ft;
+                    } else {
+                        break;
+                    }
+                }
+            }
+            return last;
+        }
         for &n in path.iter().rev().skip(1) {
             let s = &g.nodes[n as usize].st;
             if s.grounded() || s.climbing() {
@@ -411,7 +427,7 @@ fn explain_unreachable(ctx: &mut Ctx, base_graph: &Graph, ts: &[Target], beatabl
             mask[lvl.idx(p.0, p.1)] = true;
         }
         let pts: Vec<Target> = pending.iter().map(|&i| ts[i]).collect();
-        let Some(g) = ctx.probe(Mods { jump: 1.0, speed: 1.0, spikes: Some(&mask), ..Default::default() }, None, &pts) else { break };
+        let Some(g) = ctx.probe(Mods { jump: 1.0, speed: 1.0, removed: Some(&mask), ..Default::default() }, None, &pts) else { break };
         for &i in &pending {
             if reached_node(&g, ts[i]).is_some() {
                 let (what, at) = target_name(lvl, ts[i]);
@@ -425,6 +441,64 @@ fn explain_unreachable(ctx: &mut Ctx, base_graph: &Graph, ts: &[Target], beatabl
                 d.fix = Some(format!("remove or move the spikes at {sp}, or give the player a way over them"));
                 msgs[i].push(d);
                 fixed[i] = true;
+            }
+        }
+    }
+    if lvl.mode == Mode::Platformer {
+        let mut runs: Vec<(u32, Vec<(i32, i32)>)> = Vec::new();
+        let mut seen = vec![false; lvl.tiles.len()];
+        let mut bumped: Vec<(u32, u32)> = base_graph.bumps.iter().map(|(k, v)| (*k, *v)).collect();
+        bumped.sort();
+        for &(idx, _) in &bumped {
+            let i = idx as usize;
+            if i >= lvl.tiles.len() || seen[i] || lvl.tiles[i] != Tile::Solid {
+                continue;
+            }
+            let (x, y) = ((i as i32) % lvl.w, (i as i32) / lvl.w);
+            let mut x0 = x;
+            while x0 > 0 && lvl.tile(x0 - 1, y) == Tile::Solid && lvl.tile(x0 - 1, y + 1) != Tile::Solid {
+                x0 -= 1;
+            }
+            let mut x1 = x;
+            while x1 + 1 < lvl.w && lvl.tile(x1 + 1, y) == Tile::Solid && lvl.tile(x1 + 1, y + 1) != Tile::Solid {
+                x1 += 1;
+            }
+            let mut cnt = 0;
+            let mut cells = Vec::new();
+            for xx in x0..=x1 {
+                let j = lvl.idx(xx, y);
+                seen[j] = true;
+                cnt += base_graph.bumps.get(&(j as u32)).copied().unwrap_or(0);
+                cells.push((xx, y));
+            }
+            runs.push((cnt, cells));
+        }
+        runs.sort_by(|a, b| b.0.cmp(&a.0));
+        for (_, cells) in runs.iter().take(6) {
+            let pending: Vec<usize> = (0..ts.len()).filter(|&i| ts[i] == Target::Goal || !fixed[i]).collect();
+            if pending.is_empty() {
+                break;
+            }
+            let mut mask = vec![false; lvl.tiles.len()];
+            for p in cells {
+                mask[lvl.idx(p.0, p.1)] = true;
+            }
+            let pts: Vec<Target> = pending.iter().map(|&i| ts[i]).collect();
+            let Some(g) = ctx.probe(Mods { jump: 1.0, speed: 1.0, removed: Some(&mask), ..Default::default() }, None, &pts) else { break };
+            for &i in &pending {
+                if reached_node(&g, ts[i]).is_some() {
+                    let (what, at) = target_name(lvl, ts[i]);
+                    let sp = span(cells);
+                    let mut d = Diag::new(
+                        Severity::Error,
+                        if ts[i] == Target::Goal { "goal_blocked_by_ceiling" } else { "blocked_by_ceiling" },
+                        Some(cells[0]),
+                        format!("the ceiling at {sp} cuts off the only jump to the {what} at ({},{})", at.0, at.1),
+                    );
+                    d.fix = Some(format!("raise or remove the blocks at {sp} to give the jump more headroom"));
+                    msgs[i].push(d);
+                    fixed[i] = true;
+                }
             }
         }
     }
@@ -457,7 +531,7 @@ fn explain_unreachable(ctx: &mut Ctx, base_graph: &Graph, ts: &[Target], beatabl
         }
     }
     if !lvl.doors.is_empty() {
-        let pending: Vec<usize> = (0..ts.len()).filter(|&i| !fixed[i]).collect();
+        let pending: Vec<usize> = (0..ts.len()).filter(|&i| ts[i] == Target::Goal || !fixed[i]).collect();
         if !pending.is_empty() {
             let pts: Vec<Target> = pending.iter().map(|&i| ts[i]).collect();
             if let Some(g) = ctx.probe(Mods { jump: 1.0, speed: 1.0, extra_keys: lvl.doors.len().min(8) as u8, ..Default::default() }, None, &pts) {
@@ -509,6 +583,14 @@ fn explain_unreachable(ctx: &mut Ctx, base_graph: &Graph, ts: &[Target], beatabl
             msgs[i].push(d);
         }
         let _ = beatable;
+        let rank = |c: &str| match c {
+            "goal_behind_locked_door" | "behind_locked_door" => 0,
+            "goal_blocked_by_spikes" | "blocked_by_spikes" => 1,
+            "goal_blocked_by_enemy" | "blocked_by_enemy" => 2,
+            "goal_blocked_by_ceiling" | "blocked_by_ceiling" => 3,
+            _ => 4,
+        };
+        msgs[i].sort_by_key(|d| rank(d.code));
         out.diags.extend(msgs[i].drain(..));
     }
     out
@@ -542,6 +624,7 @@ pub fn check(lvl: &Level) -> Report {
     let horizon = (lvl.params.time * FPS as f64) as u32;
     let mut ctx = Ctx {
         lvl,
+        stand: Default::default(),
         horizon,
         states: 0,
         searches: 0,
@@ -567,6 +650,11 @@ pub fn check(lvl: &Level) -> Report {
     let reach_coins: u64 = g.coin_touch.iter().fold(0, |a, b| a | b) | g.nodes.iter().fold(0, |a, nd| a | nd.st.coins);
     let reach_keys: u16 = g.nodes.iter().fold(0, |a, nd| a | nd.st.got_keys);
     let opened_doors: u16 = g.nodes.iter().fold(0, |a, nd| a | nd.st.doors);
+    for nd in &g.nodes {
+        if nd.st.grounded() || nd.st.climbing() {
+            ctx.stand.insert(world.feet_tile(&nd.st));
+        }
+    }
     let mut unreachable: Vec<Target> = Vec::new();
     for i in 0..lvl.keys.len() {
         if reach_keys & (1 << i) == 0 {
@@ -647,7 +735,17 @@ pub fn check(lvl: &Level) -> Report {
         }
         let ex = explain_unreachable(&mut ctx, &g, &unreachable, true, &phys);
         r.diags.extend(ex.diags);
+        let before = r.diags.len();
+        if !g.capped {
+            softlocks(&mut ctx, &g, &can_win, &mut r, &world, horizon);
+        }
+        let soft_msgs: Vec<String> = r.diags[before..].iter().map(|d| d.message.clone()).collect();
         for &i in &coin_trap {
+            let at = lvl.coins[i];
+            let tag = format!("the coin at ({},{})", at.0, at.1);
+            if soft_msgs.iter().any(|m| m.contains(&tag)) {
+                continue;
+            }
             let at = lvl.coins[i];
             let mut d = Diag::new(
                 Severity::Error,
@@ -689,9 +787,6 @@ pub fn check(lvl: &Level) -> Report {
                     format!("the door at ({},{}) is never opened: no key is left when the player reaches it", at.0, at.1),
                 ));
             }
-        }
-        if !g.capped {
-            softlocks(&mut ctx, &g, &can_win, &mut r, &world, horizon);
         }
     }
     if r.beatable {
@@ -801,6 +896,7 @@ fn softlocks(ctx: &mut Ctx, g: &Graph, can_win: &[bool], r: &mut Report, world: 
         }
     }
     let stuck = |i: usize| !can_win[i] && !doomed[i];
+    let sr = Searcher::new(world);
     if (0..n).all(|i| !stuck(i)) {
         return;
     }
@@ -838,7 +934,7 @@ fn softlocks(ctx: &mut Ctx, g: &Graph, can_win: &[bool], r: &mut Report, world: 
         *coins_in.entry(root).or_insert(0) |= g.coin_touch[i];
         *keys_in.entry(root).or_insert(0) |= g.nodes[i].st.got_keys;
         let s = &g.nodes[i].st;
-        if s.grounded() || s.climbing() {
+        if (s.grounded() || s.climbing()) && !sr.near_mover(s) {
             let (fx, fy) = world.feet_tile(s);
             let e = bbox.entry(root).or_insert((fx, fy, fx, fy));
             *e = (e.0.min(fx), e.1.min(fy), e.2.max(fx), e.3.max(fy));

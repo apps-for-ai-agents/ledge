@@ -1,0 +1,7 @@
+coins_skipped.lvl: 24x12 platformer, jump 3.0 tiles, gap 5.8 tiles, run 6.0 tiles/s
+  info    beatable in 3.2 s, 1 of 2 coins
+  warning goal reachable, but only by skipping 1 of 2 coins
+  error   softlock: after dropping from (6,5) into (6,10)-(9,10) to the coin at (7,10) the player cannot get back to the goal; climbing out needs a 4.8-tile jump, max is 3.0
+          fix: add a way back out: a ladder `H`, a step, or a lower ledge
+  result  beatable in 3.2 s, 1 of 2 coins
+  replay  won at frame 192, 1 coins

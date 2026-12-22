@@ -1,0 +1,6 @@
+enemy_blocks.lvl: 22x6 platformer, jump 3.0 tiles, gap 5.8 tiles, run 6.0 tiles/s
+  error   the enemy patrolling (5,4)-(14,4) blocks the only path to the goal at (18,4)
+          fix: shorten its patrol, slow it down, or leave a gap the player can wait in
+  error   the ceiling at (1,3)-(20,3) cuts off the only jump to the goal at (18,4)
+          fix: raise or remove the blocks at (1,3)-(20,3) to give the jump more headroom
+  result  NOT beatable

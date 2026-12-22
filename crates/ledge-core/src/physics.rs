@@ -38,6 +38,7 @@ pub struct State {
     pub keys: u8,
     pub event: u8,
     pub hit: u16,
+    pub bump: u32,
     pub got_keys: u16,
     pub doors: u16,
     pub coins: u64,
@@ -174,7 +175,7 @@ pub struct World<'a> {
     pub phys: Phys,
     pub platforms: Vec<usize>,
     pub enemies: Vec<usize>,
-    pub removed_spikes: Option<&'a [bool]>,
+    pub removed: Option<&'a [bool]>,
     pub removed_enemies: u32,
     pub open_doors: u16,
     pub extra_keys: u8,
@@ -197,7 +198,7 @@ impl<'a> World<'a> {
             phys,
             platforms,
             enemies,
-            removed_spikes: None,
+            removed: None,
             removed_enemies: 0,
             open_doors: 0,
             extra_keys: 0,
@@ -220,6 +221,7 @@ impl<'a> World<'a> {
             keys: self.extra_keys,
             event: 0,
             hit: 0,
+            bump: 0,
             got_keys: 0,
             doors: self.open_doors,
             coins: 0,
@@ -248,7 +250,10 @@ impl<'a> World<'a> {
             return lvl.mode == Mode::TopDown;
         }
         match lvl.tile(tx, ty) {
-            Tile::Solid => true,
+            Tile::Solid => match self.removed {
+                Some(r) => !r[lvl.idx(tx, ty)],
+                None => true,
+            },
             Tile::Door => match self.door_closed(s, tx, ty) {
                 None => false,
                 Some(d) => {
@@ -343,6 +348,9 @@ impl<'a> World<'a> {
                 for c in x0..=x1 {
                     if self.blocks(s, c, r) {
                         s.y = (r + 1) * TILE;
+                        if r >= 0 && c >= 0 && c < self.lvl.w {
+                            s.bump = self.lvl.idx(c, r) as u32 + 1;
+                        }
                         return true;
                     }
                 }
@@ -380,6 +388,7 @@ impl<'a> World<'a> {
         }
         s.t += 1;
         s.event = 0;
+        s.bump = 0;
         let dir = (inp & BTN_R != 0) as i8 - (inp & BTN_L != 0) as i8;
         if dir != 0 {
             s.face = dir;
@@ -547,7 +556,7 @@ impl<'a> World<'a> {
         for ty in y0..=y1 {
             for tx in x0..=x1 {
                 if lvl.tile(tx, ty) == Tile::Spike {
-                    if let Some(r) = self.removed_spikes {
+                    if let Some(r) = self.removed {
                         if r[lvl.idx(tx, ty)] {
                             continue;
                         }

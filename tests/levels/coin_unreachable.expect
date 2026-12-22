@@ -1,0 +1,7 @@
+coin_unreachable.lvl: 24x11 platformer, jump 3.0 tiles, gap 5.8 tiles, run 6.0 tiles/s
+  info    beatable in 3.2 s, 0 of 1 coins
+  warning goal reachable, but only by skipping 1 of 1 coins
+  error   unreachable: coin at (11,2) needs a 3.2-tile jump, max is 3.0 (from (8,6))
+          fix: lower the coin or add a step so no jump is taller than 3.0 tiles (or set `jump: 3.2`)
+  result  beatable in 3.2 s, 0 of 1 coins
+  replay  won at frame 192, 0 coins

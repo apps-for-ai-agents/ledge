@@ -1,0 +1,6 @@
+spikes_block.lvl: 20x8 platformer, jump 3.0 tiles, gap 5.8 tiles, run 6.0 tiles/s
+  error   spikes at (3,6)-(15,6) make the only path to the goal at (17,5) impossible
+          fix: remove or move the spikes at (3,6)-(15,6), or give the player a way over them
+  error   unreachable: goal at (17,5) needs a 13.5-tile gap jump, max is 5.8 (from (3,5))
+          fix: shorten the gap to 5 tiles or less, or add a platform in between
+  result  NOT beatable

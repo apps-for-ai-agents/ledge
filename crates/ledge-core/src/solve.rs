@@ -112,6 +112,7 @@ pub struct Graph {
     pub key_first: Vec<u32>,
     pub goal_first: Option<u32>,
     pub spike_deaths: FxMap<u16, u32>,
+    pub bumps: FxMap<u32, u32>,
     pub enemy_deaths: Vec<u32>,
     pub fall_deaths: u32,
     pub capped: bool,
@@ -190,7 +191,7 @@ impl<'w, 'a> Searcher<'w, 'a> {
         Searcher { world, zones, xs, ys, vs }
     }
 
-    fn near_mover(&self, s: &State) -> bool {
+    pub fn near_mover(&self, s: &State) -> bool {
         if s.riding >= 0 {
             return true;
         }
@@ -323,9 +324,13 @@ impl<'w, 'a> Searcher<'w, 'a> {
                     }
                     continue;
                 }
+                if s2.bump != 0 {
+                    *g.bumps.entry(s2.bump - 1).or_insert(0) += 1;
+                }
                 let touched = s2.coins & !s.coins;
                 s2.coins &= opts.track_coins;
                 s2.event = 0;
+                s2.bump = 0;
                 let k = self.key(&s2);
                 let same_bucket = k == self.key(&s);
                 if same_bucket

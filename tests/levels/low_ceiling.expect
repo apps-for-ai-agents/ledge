@@ -1,0 +1,8 @@
+low_ceiling.lvl: 22x7 platformer, jump 3.0 tiles, gap 5.8 tiles, run 6.0 tiles/s
+  error   spikes at (4,5)-(18,5) make the only path to the goal at (19,3) impossible
+          fix: remove or move the spikes at (4,5)-(18,5), or give the player a way over them
+  error   the ceiling at (1,0)-(20,0) cuts off the only jump to the goal at (19,3)
+          fix: raise or remove the blocks at (1,0)-(20,0) to give the jump more headroom
+  error   unreachable: goal at (19,3) needs a 6.5-tile gap jump, max is 5.8 (from (4,3))
+          fix: shorten the gap to 5 tiles or less, or add a platform in between
+  result  NOT beatable

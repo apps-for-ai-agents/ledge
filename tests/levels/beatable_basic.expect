@@ -1,0 +1,4 @@
+beatable_basic.lvl: 30x10 platformer, jump 3.0 tiles, gap 5.8 tiles, run 6.0 tiles/s
+  info    beatable in 4.0 s, 3 of 3 coins
+  result  beatable in 4.0 s, 3 of 3 coins
+  replay  won at frame 242, 3 coins

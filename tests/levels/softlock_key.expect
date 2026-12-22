@@ -1,0 +1,7 @@
+softlock_key.lvl: 22x13 platformer, jump 3.0 tiles, gap 5.8 tiles, run 6.0 tiles/s
+  info    beatable in 2.4 s, 0 of 0 coins
+  error   softlock: after taking the key at (5,11) the player cannot return (dropping from (4,6) into (4,11)-(7,11) is one-way); climbing out needs a 4.8-tile jump, max is 3.0
+          fix: add a way back out: a ladder `H`, a step, or a lower ledge
+  warning the door at (14,6) is never opened: no key is left when the player reaches it
+  result  beatable in 2.4 s, 0 of 0 coins
+  replay  won at frame 143, 0 coins

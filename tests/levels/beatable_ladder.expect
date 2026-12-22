@@ -1,0 +1,4 @@
+beatable_ladder.lvl: 10x8 platformer, jump 3.0 tiles, gap 5.8 tiles, run 6.0 tiles/s
+  info    beatable in 1.9 s, 1 of 1 coins
+  result  beatable in 1.9 s, 1 of 1 coins
+  replay  won at frame 114, 1 coins

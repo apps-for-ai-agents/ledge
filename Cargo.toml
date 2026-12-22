@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/ledge-core", "crates/ledge", "crates/ledge-web"]
+members = ["crates/ledge-core", "crates/ledge-render", "crates/ledge-import", "crates/ledge", "crates/ledge-web"]
 
 [workspace.package]
 version = "0.1.0"
@@ -19,3 +19,6 @@ opt-level = 1
 
 [profile.dev.package."*"]
 opt-level = 2
+
+[profile.dev.package.ledge-core]
+opt-level = 3

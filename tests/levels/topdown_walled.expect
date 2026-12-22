@@ -1,0 +1,4 @@
+topdown_walled.lvl: 12x8 topdown
+  error   unreachable: goal at (8,4) is walled off; the player gets no closer than (6,3), 1.0 tiles away
+          fix: open a passage in the walls around it
+  result  NOT beatable
