@@ -117,10 +117,14 @@ the GIF renderer and the browser build all use the same encoding.
 
 ## Tests
 
-- `crates/ledge-core/tests/golden.rs`: every `tests/levels/*.lvl` is checked and compared with
-  its `.expect` file (`LEDGE_BLESS=1` rewrites them); each beatable level's solution is replayed
-  in the real physics and must win with the reported coins; the file name sets the expected
-  verdict and diagnostic code.
+- `crates/ledge-core/tests/golden.rs`: every `tests/levels/*.lvl` is checked and compared byte
+  for byte with its `.expect` file (`LEDGE_BLESS=1` rewrites them). The file holds the text
+  report, the replay result, the solver's exact input sequence and the number of states and
+  searches, so any change in physics or search order shows up. Each beatable level's solution is
+  replayed in the real physics and must win with the reported coins; the file name sets the
+  expected verdict and diagnostic code. `.gitattributes` keeps these files LF on every platform.
+- `crates/ledge/tests/cli.rs` renders `demo/sky-v1.lvl` to PNG and the fixed level's run to GIF
+  and compares the bytes with `tests/render/`, and drives the CLI and a full MCP session.
 - `crates/ledge-core/tests/props.rs`: proptest generates random bordered levels in both modes;
   any solution must replay to a win with the same frames and coins, the trace must survive
   encode/decode, check must be deterministic, and the player must never end a frame inside a
@@ -203,6 +207,16 @@ sees the effect of each edit without another call. Reports are returned both as 
 `structuredContent` JSON. Tool failures come back as `isError` results; unknown tools and
 methods as JSON-RPC errors.
 
+## Continuous integration and releases
+
+`.github/workflows/ci.yml` builds and runs every test on Linux and Windows (and macOS for public
+repositories), smoke-tests the binary, builds the WASM module and the Pages site.
+`release.yml` runs on `v*` tags and publishes `ledge-linux-x86_64.tar.gz` (static musl build),
+`ledge-windows-x86_64.zip`, `ledge-macos-arm64.tar.gz` and `ledge-macos-x86_64.tar.gz` with
+`SHA256SUMS.txt`; the release notes are the matching `CHANGELOG.md` section plus the checksums.
+`pages.yml` publishes the browser build with a menu of demo levels (`scripts/build-pages.sh`);
+the first level is the broken demo level, so the page opens on its diagnostic.
+
 ## Demo
 
 `demo/agent-loop.sh` replays the agent loop with the CLI and raw MCP messages. The edit it
@@ -211,3 +225,23 @@ applies is the one Claude Code made in a real headless run with only the ledge M
 single-file browser page are captured frame by frame in headless Chromium with Playwright's
 paused clock (so playback speed is exact), then encoded with ffmpeg to `docs/demo.mp4` and
 `docs/demo.gif`.
+
+## Known limits
+
+- **Search size.** Each search stops at 2.5 million states. Test levels are at most 30x13 tiles;
+  a random 160x40 level checks in 2.8 s and a 400x60 level in 2.5 s with about 780 MB of memory.
+  Larger levels, or many movers with unrelated periods, can hit the cap. The report then says
+  `search_capped`, and "not beatable" from a capped search is not proof.
+- **One blocker at a time.** Each explanation names the change that made the target reachable in
+  a re-run. When several obstacles stand in a row, the first message can point at the nearest
+  one only; fix it and check again.
+- **Ledge's own physics.** "max is 3.0" is exact for Ledge's platformer, not for another
+  engine's.
+- **Binary size.** The Linux x86_64 build is 1.10 MB; about 160 KB of it is the standard
+  library's backtrace printer, which only a nightly `-Zbuild-std` build removes.
+- **Browser.** `check` runs on the main thread, so the page pauses for 0.2-0.4 s on levels with
+  movers. There is no camera: the whole level is drawn at once.
+- **Gameplay.** Enemies only walk or patrol (no jumping, chasing or stomping). The importer does
+  not read per-tile collision shapes, object rotation or speeds, and does not detect top-down
+  maps by itself.
+- **MCP** is stdio only; there is no HTTP transport.

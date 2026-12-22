@@ -5,3 +5,5 @@ softlock_key.lvl: 22x13 platformer, jump 3.0 tiles, gap 5.8 tiles, run 6.0 tiles
   warning the door at (14,6) is never opened: no key is left when the player reaches it
   result  beatable in 2.4 s, 0 of 0 coins
   replay  won at frame 142, 0 coins
+  inputs  R16 RJ17 R66 RJ17 R26
+  search  143032 states in 12 searches

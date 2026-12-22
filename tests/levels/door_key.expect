@@ -2,3 +2,5 @@ door_key.lvl: 22x8 platformer, jump 3.0 tiles, gap 5.8 tiles, run 6.0 tiles/s
   info    beatable in 3.0 s, 0 of 0 coins
   result  beatable in 3.0 s, 0 of 0 coins
   replay  won at frame 180, 0 coins
+  inputs  .1 J15 RJ2 R108 RJ5 R28 RJ7 R14
+  search  38990 states in 1 searches

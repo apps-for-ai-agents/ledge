@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustc --version
+      - uses: Swatinem/rust-cache@v2.9.3
+      - name: Build
+        run: cargo build --release --workspace --locked
+      - name: Test (golden outputs, renders, properties, CLI and MCP, import)
+        run: cargo test --release --workspace --locked
+      - name: Smoke test the binary
+        shell: bash
+        run: |
+          bin=./target/release/ledge${{ runner.os == 'Windows' && '.exe' || '' }}
+          set +e
+          "$bin" check demo/sky-v1.lvl
+          code=$?
+          set -e
+          test "$code" = 1
+          "$bin" check demo/sky-fixed-by-agent.lvl
+          ls -l "$bin"
+
+  macos:
+    if: ${{ !github.event.repository.private }}
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - uses: Swatinem/rust-cache@v2.9.3
+      - name: Test
+        run: cargo test --release --workspace --locked
+
+  wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
+          rustup default stable
+      - uses: Swatinem/rust-cache@v2.9.3
+      - name: Build the browser module
+        run: cargo build --release --target wasm32-unknown-unknown -p ledge-web --locked
+      - name: Build the Pages site
+        run: bash scripts/build-pages.sh

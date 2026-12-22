@@ -4,3 +4,4 @@ door_no_key.lvl: 22x8 platformer, jump 3.0 tiles, gap 5.8 tiles, run 6.0 tiles/s
   error   unreachable: goal at (18,4) needs a 4.8-tile jump, max is 3.0 (from (10,6))
           fix: lower the goal or add a step so no jump is taller than 3.0 tiles (or set `jump: 4.8`)
   result  NOT beatable
+  search  148048 states in 21 searches

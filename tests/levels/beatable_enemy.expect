@@ -2,3 +2,5 @@ beatable_enemy.lvl: 20x5 platformer, jump 3.0 tiles, gap 5.8 tiles, run 6.0 tile
   info    beatable in 2.5 s, 0 of 0 coins
   result  beatable in 2.5 s, 0 of 0 coins
   replay  won at frame 152, 0 coins
+  inputs  R105 RJ11 R36
+  search  711981 states in 1 searches

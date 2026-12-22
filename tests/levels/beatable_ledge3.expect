@@ -2,3 +2,5 @@ beatable_ledge3.lvl: 14x9 platformer, jump 3.0 tiles, gap 5.8 tiles, run 6.0 til
   info    beatable in 1.1 s, 0 of 0 coins
   result  beatable in 1.1 s, 0 of 0 coins
   replay  won at frame 65, 0 coins
+  inputs  R38 RJ17 R10
+  search  10209 states in 1 searches

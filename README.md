@@ -22,14 +22,43 @@ After the agent adds a step, the same command prints `beatable in 4.1 s, 3 of 3 
 winning input sequence. `ledge render` turns that run into a GIF, and `ledge play --web` opens it
 in a browser build you can play with the keyboard.
 
+[Try it in the browser](https://mikamika06.github.io/ledge/): it opens on a level nobody can finish, with the checker's verdict on screen.
+
 ## Install
 
+Linux x86_64:
+
 ```
-cargo install --path crates/ledge
+curl -L https://github.com/mikamika06/ledge/releases/latest/download/ledge-linux-x86_64.tar.gz | tar xz && sudo install ledge-linux-x86_64/ledge /usr/local/bin/
 ```
 
-Needs a Rust toolchain (tested with 1.100 on macOS arm64 and Linux x86_64). The browser build is
-compiled into the binary, so there is nothing else to install.
+macOS, Apple silicon:
+
+```
+curl -L https://github.com/mikamika06/ledge/releases/latest/download/ledge-macos-arm64.tar.gz | tar xz && sudo install ledge-macos-arm64/ledge /usr/local/bin/
+```
+
+macOS, Intel:
+
+```
+curl -L https://github.com/mikamika06/ledge/releases/latest/download/ledge-macos-x86_64.tar.gz | tar xz && sudo install ledge-macos-x86_64/ledge /usr/local/bin/
+```
+
+Windows (PowerShell):
+
+```
+Invoke-WebRequest https://github.com/mikamika06/ledge/releases/latest/download/ledge-windows-x86_64.zip -OutFile ledge.zip; Expand-Archive ledge.zip .; .\ledge-windows-x86_64\ledge.exe --version
+```
+
+From source, with Rust (tested with 1.100):
+
+```
+cargo install --git https://github.com/mikamika06/ledge ledge
+```
+
+The macOS binaries are not signed. If you downloaded the archive with a browser and macOS refuses
+to run `ledge`, clear the quarantine flag with `xattr -d com.apple.quarantine ledge`. The browser
+build is compiled into the binary, so there is nothing else to install.
 
 ## Numbers
 
@@ -37,7 +66,7 @@ compiled into the binary, so there is nothing else to install.
   included. The Godot 4.8 macOS editor download is 66.3 MB.
 - **26 ms** median `check` on an M4 Max over the 20 test and demo levels, all under 1 s (the
   slowest have enemies, moving platforms or several blockers to explain). 46 ms median on a
-  shared AMD EPYC 7B13 Linux box.
+  shared AMD EPYC 7B13 Linux machine.
 - **114,000 to 895,000 headless playthroughs per second** on one core: 26 to 79 million physics
   frames per second, about 900,000 times real time.
 - **267 KB** WASM module (113 KB gzipped). `ledge play --web` writes one 170 KB HTML file that
@@ -114,10 +143,11 @@ with `ledge import`.
 ## How it works
 
 Integer fixed-step physics at 60 steps per second, so a run is a pure function of the level text
-and the input bytes: the golden tests match byte for byte on macOS arm64 and Linux x86_64, and
-the browser replays the solver's inputs to the same frame. The solver is a breadth-first search
-over physics states with buckets sized from the physics constants. Details in
-[DESIGN.md](DESIGN.md); what works and what does not in [STATUS.md](STATUS.md).
+and the input bytes. The golden tests (every report, the solver's exact inputs and state counts,
+and rendered PNG and GIF files) match byte for byte on macOS arm64 and Linux x86_64, and the
+browser replays the solver's inputs to the same frame. The solver is a breadth-first search over
+physics states with buckets sized from the physics constants. Details and known limits are in
+[DESIGN.md](DESIGN.md).
 
 ## Not affiliated with Godot
 

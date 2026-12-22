@@ -41,7 +41,9 @@ fn golden_levels() {
             assert!(rp.won, "{stem}: solution does not replay to a win: {}", rp.cause);
             assert_eq!(rp.coins as usize, r.coins_got, "{stem}: coin count differs on replay");
             out.push_str(&format!("  replay  won at frame {}, {} coins\n", rp.frames, rp.coins));
+            out.push_str(&format!("  inputs  {}\n", ledge_core::trace::encode(&r.solution)));
         }
+        out.push_str(&format!("  search  {} states in {} searches\n", r.states, r.searches));
         let (kind, code) = expectation(&stem);
         match kind {
             "beatable" => {
@@ -70,9 +72,9 @@ fn golden_levels() {
         if bless {
             std::fs::write(&exp, &out).unwrap();
         } else {
-            match std::fs::read_to_string(&exp) {
-                Ok(e) if e == out => {}
-                Ok(e) => failures.push(format!("{stem}: output changed\n--- expected\n{e}--- got\n{out}")),
+            match std::fs::read(&exp) {
+                Ok(e) if e == out.as_bytes() => {}
+                Ok(e) => failures.push(format!("{stem}: output changed\n--- expected\n{}--- got\n{out}", String::from_utf8_lossy(&e))),
                 Err(_) => failures.push(format!("{stem}: missing {} (run with LEDGE_BLESS=1)", exp.display())),
             }
         }

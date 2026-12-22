@@ -35,7 +35,7 @@
   const ui = {
     name: $('name'), time: $('time'), coins: $('coins'), status: $('status'),
     summary: $('summary'), physics: $('physics'), diags: $('diags'), keys: $('keys'),
-    watch: $('b-watch'), edit: $('b-edit')
+    watch: $('b-watch'), edit: $('b-edit'), pick: $('pick')
   };
 
   let w = null;
@@ -210,6 +210,11 @@
       focusIdx = pinned = -1;
       if (trail) showTrail = true;
       showReport();
+      const first = report.diagnostics.findIndex((d) => d.at && d.severity === 'error');
+      if (first >= 0) {
+        pinned = first;
+        setFocus(first, false);
+      }
       dirty = true;
       if (watchAfter) {
         watchAfter = false;
@@ -363,12 +368,50 @@
     return t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT');
   }
 
-  function toggleEditor() {
+  function toggleEditor(focus) {
     const on = document.body.classList.toggle('edit');
     ui.edit.classList.toggle('on', on);
-    if (on) ta.focus();
+    if (on && focus !== false) ta.focus();
     else ta.blur();
     requestAnimationFrame(fit);
+  }
+
+  function levelMenu() {
+    const t = tag('ledge-levels');
+    if (!t) return null;
+    try {
+      const cfg = JSON.parse(t);
+      return cfg && Array.isArray(cfg.levels) && cfg.levels.length ? cfg : null;
+    } catch (e) {
+      console.warn('ledge: the level list is not JSON');
+      return null;
+    }
+  }
+
+  function stem(file) {
+    return file.replace(/^.*\//, '').replace(/\.lvl$/, '');
+  }
+
+  async function fetchLevel(file) {
+    const r = await fetch(file);
+    if (!r.ok) throw new Error(file + ': ' + r.status);
+    return r.text();
+  }
+
+  async function pickLevel(cfg, i) {
+    const lv = cfg.levels[i];
+    ui.pick.value = String(i);
+    let text;
+    try {
+      text = await fetchLevel(lv.file);
+    } catch (e) {
+      setStatus('could not load ' + lv.file, 'err');
+      return;
+    }
+    history.replaceState(null, '', '?l=' + encodeURIComponent(stem(lv.file)));
+    boot = { text, inputs: '' };
+    loadLevel(text, '');
+    check(false);
   }
 
   function checkAndLoad() {
@@ -399,7 +442,7 @@
     if (e.repeat) return;
     if (e.code === 'KeyR') restart();
     else if (e.code === 'KeyP') watch();
-    else if (e.code === 'KeyE') toggleEditor();
+    else if (e.code === 'KeyE') toggleEditor(true);
     else return;
     e.preventDefault();
   });
@@ -420,7 +463,7 @@
   on('b-restart', restart);
   on('b-watch', watch);
   on('b-check', () => check(true));
-  on('b-edit', toggleEditor);
+  on('b-edit', () => toggleEditor(true));
   on('b-load', checkAndLoad);
 
   ui.diags.addEventListener('mouseover', (e) => {
@@ -453,10 +496,26 @@
       ui.summary.className = 'err';
       return;
     }
-    boot = { text: levelSource(), inputs: tag('ledge-inputs') };
-    loadLevel(boot.text, boot.inputs);
-    if (custom) watch();
-    check(false);
+    const cfg = levelMenu();
+    const q = new URLSearchParams(location.search);
+    if (cfg && !tag('ledge-level') && !q.get('level')) {
+      document.body.classList.add('menu');
+      ui.pick.hidden = false;
+      cfg.levels.forEach((lv, i) => ui.pick.append(new Option(lv.name || stem(lv.file), String(i))));
+      ui.pick.addEventListener('change', () => {
+        ui.pick.blur();
+        pickLevel(cfg, +ui.pick.value);
+      });
+      const want = q.get('l');
+      const i = Math.max(0, cfg.levels.findIndex((lv) => stem(lv.file) === want));
+      if (cfg.editor) toggleEditor(false);
+      await pickLevel(cfg, i);
+    } else {
+      boot = { text: levelSource(), inputs: tag('ledge-inputs') };
+      loadLevel(boot.text, boot.inputs);
+      if (custom) watch();
+      check(false);
+    }
     last = performance.now();
     requestAnimationFrame(frame);
   }

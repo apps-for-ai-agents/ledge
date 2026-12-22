@@ -2,3 +2,4 @@ impossible_ledge4.lvl: 14x9 platformer, jump 3.0 tiles, gap 5.8 tiles, run 6.0 t
   error   unreachable: goal at (8,3) needs a 3.8-tile jump, max is 3.0 (from (4,7))
           fix: lower the goal or add a step so no jump is taller than 3.0 tiles (or set `jump: 3.8`)
   result  NOT beatable
+  search  55225 states in 17 searches

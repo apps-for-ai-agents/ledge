@@ -2,3 +2,4 @@ enemy_blocks.lvl: 22x6 platformer, jump 3.0 tiles, gap 5.8 tiles, run 6.0 tiles/
   error   the enemy patrolling (5,4)-(14,4) blocks the only path to the goal at (18,4)
           fix: shorten its patrol, slow it down, or leave a gap the player can wait in
   result  NOT beatable
+  search  1386611 states in 20 searches

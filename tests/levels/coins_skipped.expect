@@ -5,3 +5,5 @@ coins_skipped.lvl: 24x12 platformer, jump 3.0 tiles, gap 5.8 tiles, run 6.0 tile
           fix: add a way back out: a ladder `H`, a step, or a lower ledge
   result  beatable in 3.2 s, 1 of 2 coins
   replay  won at frame 192, 1 coins
+  inputs  R1 RJ7 R23 RJ17 R144
+  search  81098 states in 14 searches

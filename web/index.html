@@ -19,6 +19,9 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;padding:10px 
 .bar{display:flex;gap:8px}
 button{font:inherit;font-size:13px;color:var(--text);background:var(--raise);border:1px solid var(--line);border-radius:6px;padding:5px 12px;cursor:pointer}
 button:hover{border-color:var(--accent)}
+select{font:inherit;font-size:13px;color:var(--text);background:var(--raise);border:1px solid var(--line);border-radius:6px;padding:4px 8px;max-width:260px}
+select:hover,select:focus{border-color:var(--accent);outline:none}
+body.menu #name{display:none}
 button.primary{background:var(--accent);border-color:var(--accent);color:#10141a;font-weight:600}
 button.on{border-color:var(--accent);color:var(--accent)}
 #stage{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:14px}
@@ -47,6 +50,7 @@ body.edit #report{max-height:none}
 #diags .at{color:var(--accent);font-size:12px;margin-left:8px;white-space:nowrap}
 #diags .fix{grid-column:2;color:var(--mute);font-size:13px}
 footer{padding:6px 18px;color:var(--mute);font-size:12px;border-top:1px solid var(--line)}
+@media (max-width:720px){#panel{flex-direction:column;gap:10px}body.edit #panel{height:52vh;overflow:auto}#editor{flex:0 0 auto;height:30vh}#report{max-height:none;flex:0 0 auto}#diags li{grid-template-columns:1fr}#diags .fix{grid-column:1}}
 kbd{font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--text);padding:0 4px;border:1px solid var(--line);border-radius:3px;background:var(--raise)}
 </style>
 </head>
@@ -54,6 +58,7 @@ kbd{font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--t
 <header>
 <span class="brand">Ledge</span>
 <span id="name">loading</span>
+<select id="pick" hidden aria-label="Level"></select>
 <div class="stats">
 <span><label>time</label><strong id="time">0.00 s</strong></span>
 <span><label>coins</label><strong id="coins">0/0</strong></span>
@@ -78,6 +83,7 @@ kbd{font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--t
 <script id="ledge-wasm" type="application/octet-stream"></script>
 <script id="ledge-level" type="application/octet-stream"></script>
 <script id="ledge-inputs" type="text/plain"></script>
+<script id="ledge-levels" type="application/json"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -2,3 +2,4 @@ gap_too_wide.lvl: 22x9 platformer, jump 3.0 tiles, gap 5.8 tiles, run 6.0 tiles/
   error   unreachable: goal at (19,6) needs a 6.2-tile gap jump, max is 5.8 (from (8,6))
           fix: shorten the gap to 5 tiles or less, or add a platform in between
   result  NOT beatable
+  search  131458 states in 15 searches

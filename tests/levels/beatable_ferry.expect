@@ -2,3 +2,5 @@ beatable_ferry.lvl: 22x9 platformer, jump 3.0 tiles, gap 5.8 tiles, run 6.0 tile
   info    beatable in 7.9 s, 0 of 0 coins
   result  beatable in 7.9 s, 0 of 0 coins
   replay  won at frame 473, 0 coins
+  inputs  .29 L2 .5 R2 .10 R21 .14 R7 .4 J6 .20 L1 R1 .4 RJ8 J2 .16 L9 J7 LJ4 J2 RJ8 J4 .18 L4 R1 .4 J10 .24 L1 R1 L4 LJ2 J14 .28 R5 RJ16 .4 R20 L1 RJ6 J2 RJ8 R8 .2 R21 LJ6 .4 R10 .6 R8 RJ24 R25
+  search  676387 states in 1 searches

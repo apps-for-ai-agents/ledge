@@ -82,6 +82,25 @@ fn render_writes_png_and_gif() {
 }
 
 #[test]
+fn renders_are_byte_identical() {
+    let bless = std::env::var("LEDGE_BLESS").is_ok();
+    for (level, name) in [("demo/sky-v1.lvl", "sky-v1.png"), ("demo/sky-fixed-by-agent.lvl", "sky-fixed.gif")] {
+        let out = tmp(name);
+        let (code, o, e) = run(&["render", level, "-o", out.to_str().unwrap()]);
+        assert_eq!(code, 0, "{o}{e}");
+        let got = std::fs::read(&out).unwrap();
+        let want = root().join("tests/render").join(name);
+        if bless {
+            std::fs::create_dir_all(want.parent().unwrap()).unwrap();
+            std::fs::write(&want, &got).unwrap();
+        } else {
+            let exp = std::fs::read(&want).unwrap();
+            assert!(exp == got, "{name}: {} bytes rendered, {} expected", got.len(), exp.len());
+        }
+    }
+}
+
+#[test]
 fn stdin_and_bad_input() {
     let mut c = Command::new(bin()).args(["check", "-"]).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
     c.stdin.take().unwrap().write_all(b"map:\n#####\n#@.G#\n#####\n").unwrap();

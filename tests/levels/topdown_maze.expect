@@ -2,3 +2,5 @@ topdown_maze.lvl: 10x8 topdown
   info    beatable in 4.2 s, 2 of 2 coins
   result  beatable in 4.2 s, 2 of 2 coins
   replay  won at frame 253, 2 coins
+  inputs  D15 RD2 R3 RD4 D15 LD1 L3 R1 RU2 U16 L3 LU4 U15 RU1 R25 RD2 D13 RD3 R33 RD4 D22 U22 LU1 L12 LU5 U15 RU1 R10
+  search  6792 states in 4 searches
