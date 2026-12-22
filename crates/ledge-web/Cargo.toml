@@ -9,3 +9,4 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 ledge-core = { path = "../ledge-core" }
+ledge-render = { path = "../ledge-render", default-features = false }
