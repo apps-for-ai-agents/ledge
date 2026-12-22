@@ -190,6 +190,7 @@ struct Ctx<'l> {
     states: usize,
     searches: usize,
     budget: usize,
+    tried_max: [bool; 2],
 }
 
 impl<'l> Ctx<'l> {
@@ -263,6 +264,9 @@ impl<'l> Ctx<'l> {
                 }
             }
             lo = s;
+            if s == GRID[GRID.len() - 1] && start.is_none() {
+                self.tried_max[if jump_axis { 0 } else { 1 }] = true;
+            }
         }
         for i in 0..ts.len() {
             let Some((mut a, mut b)) = bracket[i] else { continue };
@@ -570,7 +574,13 @@ fn explain_unreachable(ctx: &mut Ctx, base_graph: &Graph, ts: &[Target], beatabl
         if msgs[i].is_empty() {
             let (what, at) = target_name(lvl, ts[i]);
             let near = closest(lvl, base_graph, at, phys);
-            let mut m = format!("unreachable: {what} at ({},{}) is walled off", at.0, at.1);
+            let mut m = if lvl.mode == Mode::TopDown {
+                format!("unreachable: {what} at ({},{}) is walled off", at.0, at.1)
+            } else if ctx.tried_max == [true, true] {
+                format!("unreachable: {what} at ({},{}) stays out of reach even with a 3x higher jump or a 3x faster run", at.0, at.1)
+            } else {
+                format!("unreachable: {what} at ({},{}): no route reaches it", at.0, at.1)
+            };
             if let Some((p, d)) = near {
                 let _ = write!(m, "; the player gets no closer than ({},{}), {:.1} tiles away", p.0, p.1, d);
             }
@@ -633,6 +643,7 @@ pub fn check(lvl: &Level) -> Report {
         states: 0,
         searches: 0,
         budget: 90,
+        tried_max: [false; 2],
     };
     let sr = Searcher::new(&world);
     let mut opts = Opts::full(horizon);
