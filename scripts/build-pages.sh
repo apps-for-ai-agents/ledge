@@ -19,7 +19,7 @@ levels=(
 
 rm -rf "$out"
 mkdir -p "$out/levels"
-cp "$root/web/app.js" "$root/web/ledge.wasm" "$out/"
+cp "$root/web/app.js" "$root/web/ledge.wasm" "$root/docs/social-preview.png" "$out/"
 
 entries=()
 for e in "${levels[@]}"; do
@@ -48,7 +48,11 @@ html = open(src, encoding="utf-8").read()
 tag = '<script id="ledge-levels" type="application/json"></script>'
 assert html.count(tag) == 1, "web/index.html must contain the ledge-levels tag once"
 html = html.replace(tag, '<script id="ledge-levels" type="application/json">' + cfg + '</script>')
-html = html.replace("<title>Ledge</title>", "<title>Ledge: a 2D engine that tells your agent why nobody can finish the level</title>")
+head = '<title>Ledge: Godot for AI agents, a level checker and MCP server</title>\n<meta name="description" content="Your agent can write a Godot level but cannot play it. Ledge plays the .tscn headless and says which jump is too high, in Godot pixels. One 1.2 MB binary.">\n<link rel="canonical" href="https://mikamika06.github.io/ledge/">\n<meta property="og:type" content="website">\n<meta property="og:site_name" content="Ledge">\n<meta property="og:title" content="Ledge: Godot for AI agents">\n<meta property="og:description" content="A Godot MCP server and CLI that plays your level headless and says which jump is too high, in Godot pixels. Try a level nobody can finish.">\n<meta property="og:url" content="https://mikamika06.github.io/ledge/">\n<meta property="og:image" content="https://mikamika06.github.io/ledge/social-preview.png">\n<meta property="og:image:width" content="1280">\n<meta property="og:image:height" content="640">\n<meta property="og:image:alt" content="Ledge, Godot for AI agents: a Godot 4.8 level marked NOT beatable because the flag needs a 98 px jump and JUMP_VELOCITY -400 rises 85 px">\n<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:title" content="Ledge: Godot for AI agents">\n<meta name="twitter:description" content="A Godot MCP server and CLI that plays your level headless and says which jump is too high, in Godot pixels. Try a level nobody can finish.">\n<meta name="twitter:image" content="https://mikamika06.github.io/ledge/social-preview.png">\n<meta name="twitter:image:alt" content="Ledge, Godot for AI agents: a Godot 4.8 level marked NOT beatable because the flag needs a 98 px jump and JUMP_VELOCITY -400 rises 85 px">\n<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Ledge","description":"Ledge is Godot for AI agents: a Godot MCP server and CLI that plays a .tscn level headless and says which jump is too high, in Godot pixels. Also a small 2D engine with its own level format and a browser build.","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux, Windows","softwareVersion":"0.1.0","fileSize":"1.2 MB","downloadUrl":"https://github.com/mikamika06/ledge/releases/latest","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isAccessibleForFree":true,"license":"https://github.com/mikamika06/ledge/blob/main/LICENSE","codeRepository":"https://github.com/mikamika06/ledge","sameAs":["https://github.com/mikamika06/ledge"],"url":"https://mikamika06.github.io/ledge/","image":"https://mikamika06.github.io/ledge/social-preview.png","screenshot":"https://raw.githubusercontent.com/mikamika06/ledge/main/docs/godot-platformer-demo.png","author":{"@type":"Person","name":"mikamika06","url":"https://github.com/mikamika06"}}</script>\n<style>h1.brand{font-size:inherit;margin:0}h1.brand a{color:inherit;text-decoration:none}h1.brand .sub{color:var(--mute);font-weight:500;letter-spacing:0}</style>'
+assert html.count("<title>Ledge</title>") == 1
+html = html.replace("<title>Ledge</title>", head)
+assert html.count('<span class="brand">Ledge</span>') == 1
+html = html.replace('<span class="brand">Ledge</span>', '<h1 class="brand"><a href="https://github.com/mikamika06/ledge">Ledge</a>: <span class="sub">Godot for AI agents</span></h1>')
 open(dst, "w", encoding="utf-8").write(html)
 PY
 touch "$out/.nojekyll"

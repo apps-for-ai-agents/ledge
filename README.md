@@ -1,7 +1,7 @@
-# Ledge
+# Ledge: Godot for AI agents
 
-**Godot for AI agents.** Your agent can write a Godot level, but it cannot play it. Ledge plays
-the `.tscn` headless and says which jump is too high, in Godot pixels. One 1.2 MB binary; the
+Your agent can write a Godot level, but it cannot play it. Ledge is a Godot MCP server and CLI that
+plays the `.tscn` headless and says which jump is too high, in Godot pixels. One 1.2 MB binary; the
 Godot 4.8 editor is a 66 MB download.
 
 *Not affiliated with the Godot Foundation or the Godot Engine project.*
@@ -135,6 +135,14 @@ build is compiled into the binary, so there is nothing else to install.
   over 100 ms), and 59 to 89 million physics frames a second when replaying a run, on one core.
 - **301 KB** WASM module (130 KB gzipped). `ledge play --web` writes one 219 KB HTML file that
   runs from disk.
+
+## Is Ledge a Godot MCP server?
+
+Yes, for levels. `ledge mcp` gives Claude Code or any other MCP client ten tools that read a Godot 4
+`.tscn`, play it headless with the scene's own jump, speed and gravity, say whether it can be
+finished and why not, and write the agent's edit back into the scene with the rest of the file
+untouched. It is not a Godot plugin: it does not run inside or drive the Godot editor, and it
+contains no Godot code. Godot 3 scenes are refused with a message.
 
 ## MCP config
 
