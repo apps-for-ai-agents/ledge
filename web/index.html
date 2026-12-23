@@ -2,13 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141519">
+<link rel="icon" href="data:,">
 <title>Ledge</title>
 <style>
 :root{--bg:#141519;--panel:#1b1d22;--raise:#23262d;--line:#2c2f38;--text:#dfe1e6;--mute:#8d929e;--accent:#7cb2dc;--err:#ea6b6b;--warn:#e3b54e;--ok:#82c98a}
 *{box-sizing:border-box}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;height:100vh;height:100dvh;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;padding:10px 18px;border-bottom:1px solid var(--line);white-space:nowrap}
 .brand{font-weight:650;letter-spacing:.02em;color:var(--accent)}
 #name{font-weight:500;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -17,16 +20,30 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;padding:10px 
 #status{display:inline-block;min-width:150px}
 .ok{color:var(--ok)}.err{color:var(--err)}.warn{color:var(--warn)}
 .bar{display:flex;gap:8px}
-button{font:inherit;font-size:13px;color:var(--text);background:var(--raise);border:1px solid var(--line);border-radius:6px;padding:5px 12px;cursor:pointer}
+button{font:inherit;font-size:13px;color:var(--text);background:var(--raise);border:1px solid var(--line);border-radius:6px;padding:5px 12px;cursor:pointer;touch-action:manipulation}
 button:hover{border-color:var(--accent)}
+button[hidden]{display:none}
 select{font:inherit;font-size:13px;color:var(--text);background:var(--raise);border:1px solid var(--line);border-radius:6px;padding:4px 8px;max-width:260px}
 select:hover,select:focus{border-color:var(--accent);outline:none}
 body.menu #name{display:none}
 button.primary{background:var(--accent);border-color:var(--accent);color:#10141a;font-weight:600}
 button.on{border-color:var(--accent);color:var(--accent)}
-#stage{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:14px}
-canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;box-shadow:0 0 0 1px var(--line),0 8px 30px rgba(0,0,0,.35)}
-#panel{display:flex;gap:18px;padding:12px 18px;border-top:1px solid var(--line);background:var(--panel)}
+#stage{flex:1 1 0;min-height:120px;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:14px;touch-action:none}
+canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;box-shadow:0 0 0 1px var(--line),0 8px 30px rgba(0,0,0,.35);touch-action:none;-webkit-user-select:none;user-select:none}
+#verdict{display:flex;align-items:center;gap:10px 16px;padding:12px 18px;border-top:1px solid var(--line);background:var(--panel);min-height:66px}
+#pill{flex:0 0 auto;font-size:14px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;padding:6px 13px;border-radius:999px;border:1px solid var(--line);color:var(--mute);background:var(--raise);white-space:nowrap}
+#pill.err{color:var(--err);border-color:rgba(234,107,107,.45);background:rgba(234,107,107,.13)}
+#pill.ok{color:var(--ok);border-color:rgba(130,201,138,.45);background:rgba(130,201,138,.13)}
+#pill.warn{color:var(--warn);border-color:rgba(227,181,78,.45);background:rgba(227,181,78,.13)}
+#vline{flex:1 1 auto;min-width:0;font-size:16px;line-height:1.35}
+#vline b{font-weight:650}
+#acts{display:flex;gap:10px;flex:0 0 auto}
+#acts[hidden]{display:none}
+#b-fix{font-size:15px;font-weight:650;padding:10px 20px;border-radius:8px;background:var(--ok);border-color:var(--ok);color:#0f1a11;box-shadow:0 0 0 0 rgba(130,201,138,.5);animation:call 2.4s ease-out 1s 3}
+#b-fix:hover{filter:brightness(1.08)}
+#b-again,#b-back{font-size:14px;padding:9px 14px;border-radius:8px}
+@keyframes call{0%{box-shadow:0 0 0 0 rgba(130,201,138,.55)}70%{box-shadow:0 0 0 12px rgba(130,201,138,0)}100%{box-shadow:0 0 0 0 rgba(130,201,138,0)}}
+#panel{display:flex;gap:18px;padding:10px 18px;border-top:1px solid var(--line);background:var(--panel)}
 body.edit #panel{height:min(44vh,330px)}
 #editor{display:none;flex:1 1 50%;min-width:0;flex-direction:column;gap:8px}
 body.edit #editor{display:flex}
@@ -34,10 +51,9 @@ body.edit #editor{display:flex}
 #editor .hint{color:var(--mute);font-size:12px}
 textarea{flex:1;min-height:0;resize:none;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font:13px/1.3 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;overflow:auto}
 textarea:focus{outline:none;border-color:var(--accent)}
-#report{flex:1 1 50%;min-width:0;max-height:24vh;overflow:auto}
+#report{flex:1 1 50%;min-width:0;max-height:22vh;overflow:auto}
 body.edit #report{max-height:none}
-#summary{font-weight:600}
-#physics{color:var(--mute);font-size:12px;margin-left:10px}
+#physics{color:var(--mute);font-size:12px}
 #diags{list-style:none;margin:6px 0 0;padding:0}
 #diags li{display:grid;grid-template-columns:64px 1fr;column-gap:8px;padding:4px 8px;margin:2px 0;border-left:3px solid var(--line);border-radius:3px}
 #diags li.error{border-left-color:var(--err)}
@@ -50,8 +66,64 @@ body.edit #report{max-height:none}
 #diags .at{color:var(--accent);font-size:12px;margin-left:8px;white-space:nowrap}
 #diags .fix{grid-column:2;color:var(--mute);font-size:13px}
 footer{padding:6px 18px;color:var(--mute);font-size:12px;border-top:1px solid var(--line)}
-@media (max-width:720px){#panel{flex-direction:column;gap:10px}body.edit #panel{height:52vh;overflow:auto}#editor{flex:0 0 auto;height:30vh}#report{max-height:none;flex:0 0 auto}#diags li{grid-template-columns:1fr}#diags .fix{grid-column:1}}
 kbd{font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--text);padding:0 4px;border:1px solid var(--line);border-radius:3px;background:var(--raise)}
+#pad{display:none;justify-content:space-between;align-items:flex-end;gap:12px;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#pad .grp{display:flex;align-items:flex-end;gap:10px}
+#pad .ud{display:flex;flex-direction:column;gap:8px}
+#pad .k{display:flex;align-items:center;justify-content:center;width:76px;height:64px;border-radius:16px;background:var(--raise);border:1px solid #383c47;color:var(--text);box-shadow:inset 0 -3px 0 rgba(0,0,0,.28);transition:background .06s,transform .06s}
+#pad .k svg{width:28px;height:28px;fill:currentColor;pointer-events:none}
+#pad .ud .k{width:58px;height:44px;border-radius:12px}
+#pad .ud .k svg{width:22px;height:22px}
+#pad .jump{width:92px;height:92px;border-radius:50%;font-weight:700;font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+#pad .k.down{background:var(--accent);border-color:var(--accent);color:#10141a;transform:translateY(1px);box-shadow:none}
+body.td #pad .jump{display:none}
+body.td #pad .ud .k{width:76px;height:58px;border-radius:16px}
+body.touch #pad{display:flex}
+body.touch footer{display:none}
+@media (pointer:coarse),(max-width:720px){#pad{display:flex}footer{display:none}}
+@media (max-width:720px){
+header{order:0;gap:6px 10px;padding:8px 12px}
+#stage{order:1;flex:0 0 auto}
+#verdict{order:2}
+#panel{order:3}
+#pad{order:4;margin-top:auto}
+.stats span:last-child label{display:none}
+#pick{flex:1 1 0;min-width:0;max-width:none;font-size:14px;padding:6px 8px}
+#name{flex:1 1 0}
+.stats{order:2;width:100%;margin-left:0;gap:14px;font-size:13px}
+#status{min-width:0}
+.bar{order:3;width:100%}
+header .bar button{flex:1 1 auto;padding:6px 4px}
+#stage{padding:8px}
+#verdict{flex-wrap:wrap;padding:10px 12px;gap:8px 10px;min-height:0}
+#pill{font-size:13px;padding:5px 11px}
+#vline{flex:1 1 180px;font-size:15px}
+#acts{width:100%}
+#acts button{flex:1 1 0}
+#b-fix{font-size:17px;padding:13px 16px}
+#panel{flex-direction:column;gap:10px;padding:8px 12px;flex:1 1 0;min-height:0;overflow:auto}
+body.edit #panel{height:52vh;max-height:none;overflow:auto}
+#editor{flex:0 0 auto;height:30vh}
+#report{max-height:none;flex:0 0 auto;overflow:visible}
+#diags li{grid-template-columns:1fr}
+#diags .fix{grid-column:1}
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:520px){
+header{order:0;padding:4px 14px;gap:4px 16px}
+header .bar button{padding:3px 10px}
+#verdict{order:1;padding:6px 14px;min-height:0;gap:6px 12px;flex-wrap:nowrap}
+#pill{font-size:12px;padding:3px 10px}
+#vline{font-size:14px}
+#acts{width:auto}
+#b-fix{font-size:15px;padding:8px 16px}
+#stage{order:2;flex:1 1 0;padding:6px 160px}
+#panel,footer{display:none}
+#pad{position:fixed;left:0;right:0;bottom:0;border:0;background:transparent;pointer-events:none;padding:0 14px calc(10px + env(safe-area-inset-bottom))}
+#pad .k{pointer-events:auto;background:rgba(35,38,45,.82)}
+#pad .k{width:64px;height:58px}
+#pad .ud .k{width:52px;height:40px}
+#pad .jump{width:78px;height:78px}
+}
 </style>
 </head>
 <body>
@@ -72,12 +144,30 @@ kbd{font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--t
 </div>
 </header>
 <main id="stage"><canvas id="view" width="16" height="16"></canvas></main>
+<section id="verdict" aria-live="polite">
+<span id="pill">loading</span>
+<div id="vline"></div>
+<div id="acts"><button id="b-fix" hidden>Let the agent fix it</button><button id="b-again" hidden>Watch again</button><button id="b-back" hidden>Broken level</button></div>
+</section>
+<div id="pad" aria-hidden="true">
+<div class="grp">
+<div class="k" data-b="L"><svg viewBox="0 0 24 24"><path d="M16 4v16L5 12z"/></svg></div>
+<div class="k" data-b="R"><svg viewBox="0 0 24 24"><path d="M8 4v16l11-8z"/></svg></div>
+</div>
+<div class="grp">
+<div class="ud">
+<div class="k" data-b="U"><svg viewBox="0 0 24 24"><path d="M4 16h16L12 5z"/></svg></div>
+<div class="k" data-b="D"><svg viewBox="0 0 24 24"><path d="M4 8h16l-8 11z"/></svg></div>
+</div>
+<div class="k jump" data-b="J">Jump</div>
+</div>
+</div>
 <section id="panel">
 <div id="editor">
 <textarea id="src" spellcheck="false" autocomplete="off" aria-label="Level text"></textarea>
 <div class="bar"><button id="b-load" class="primary">Check &amp; load</button><span class="hint"><kbd>Ctrl</kbd>/<kbd>&#8984;</kbd> + <kbd>Enter</kbd> in the text, <kbd>Esc</kbd> back to the game</span></div>
 </div>
-<div id="report"><span id="summary">loading</span><span id="physics"></span><ul id="diags"></ul></div>
+<div id="report"><span id="physics"></span><ul id="diags"></ul></div>
 </section>
 <footer id="keys"></footer>
 <script id="ledge-wasm" type="application/octet-stream"></script>

@@ -63,6 +63,11 @@ impl Want {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+pub const DEFAULT_MAX_STATES: usize = 12_000_000;
+#[cfg(target_arch = "wasm32")]
+pub const DEFAULT_MAX_STATES: usize = 2_500_000;
+
 #[derive(Clone, Debug)]
 pub struct Opts {
     pub max_nodes: usize,
@@ -76,9 +81,9 @@ pub struct Opts {
 }
 
 impl Opts {
-    pub fn full(max_frames: u32) -> Opts {
+    pub fn full(max_frames: u32, max_nodes: usize) -> Opts {
         Opts {
-            max_nodes: 2_500_000,
+            max_nodes,
             max_frames,
             edges: true,
             track_coins: 0,
@@ -88,9 +93,9 @@ impl Opts {
             stop_any_coin: 0,
         }
     }
-    pub fn probe(max_frames: u32, want: Want) -> Opts {
+    pub fn probe(max_frames: u32, max_nodes: usize, want: Want) -> Opts {
         Opts {
-            max_nodes: 1_200_000,
+            max_nodes,
             max_frames,
             edges: false,
             track_coins: 0,
@@ -149,7 +154,7 @@ const NEAR: i32 = 4 * TILE;
 
 pub struct Searcher<'w, 'a> {
     pub world: &'w World<'a>,
-    zones: Vec<(i32, i32, i32, i32)>,
+    pub(crate) zones: Vec<(i32, i32, i32, i32)>,
     xs: u32,
     ys: u32,
     vs: u32,
@@ -223,7 +228,8 @@ impl<'w, 'a> Searcher<'w, 'a> {
             | ((s.keys as u128 & 31) << 64)
             | ((phase & 0x7FF) << 69)
             | ((s.got_keys as u128) << 80)
-            | ((s.doors as u128) << 96);
+            | ((s.doors as u128) << 96)
+            | ((s.air_used() as u128) << 112);
         (a, s.coins)
     }
 
@@ -259,7 +265,8 @@ impl<'w, 'a> Searcher<'w, 'a> {
                         push(b, &mut n);
                     }
                 }
-                if (can_jump && !prevj) || rising_held {
+                let air_left = !can_jump && !prevj && s.air_used() < p.air;
+                if (can_jump && !prevj) || rising_held || air_left {
                     for b in [BTN_J, BTN_L | BTN_J, BTN_R | BTN_J] {
                         push(b, &mut n);
                     }

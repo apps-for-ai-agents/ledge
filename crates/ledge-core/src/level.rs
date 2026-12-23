@@ -126,6 +126,12 @@ pub struct Params {
     pub enemy_speed: f64,
     pub platform_speed: f64,
     pub all_coins: bool,
+    pub gravity: Option<f64>,
+    pub coyote: Option<u8>,
+    pub buffer: Option<u8>,
+    pub variable_jump: bool,
+    pub player: Option<(f64, f64)>,
+    pub air_jumps: u8,
 }
 
 impl Default for Params {
@@ -138,6 +144,12 @@ impl Default for Params {
             enemy_speed: 2.0,
             platform_speed: 2.0,
             all_coins: false,
+            gravity: None,
+            coyote: None,
+            buffer: None,
+            variable_jump: true,
+            player: None,
+            air_jumps: 0,
         }
     }
 }
@@ -213,6 +225,14 @@ fn strip_comment(s: &str) -> &str {
         }
     }
     &s[..cut]
+}
+
+fn parse_size(s: &str) -> Option<(f64, f64)> {
+    let t = s.trim().trim_end_matches("px").trim().to_ascii_lowercase();
+    let (a, b) = t.split_once(['x', '*', ','])?;
+    let w = a.trim().parse::<f64>().ok().filter(|x| x.is_finite() && (2.0..=64.0).contains(x))?;
+    let h = b.trim().trim_end_matches("px").trim().parse::<f64>().ok().filter(|x| x.is_finite() && (2.0..=64.0).contains(x))?;
+    Some((w, h))
 }
 
 fn parse_xy(s: &str) -> Option<(i32, i32)> {
@@ -373,6 +393,53 @@ impl Level {
                         "time" | "time_limit" => num(&mut params.time, 1.0, 600.0),
                         "enemy_speed" => num(&mut params.enemy_speed, 0.25, 20.0),
                         "platform_speed" => num(&mut params.platform_speed, 0.25, 20.0),
+                        "gravity" => {
+                            let mut g = 0.0;
+                            num(&mut g, 1.0, 2000.0);
+                            if g > 0.0 {
+                                params.gravity = Some(g);
+                            }
+                        }
+                        "coyote" => {
+                            let mut c = -1.0;
+                            num(&mut c, 0.0, 30.0);
+                            if c >= 0.0 {
+                                params.coyote = Some(c.round() as u8);
+                            }
+                        }
+                        "jump_buffer" => {
+                            let mut c = -1.0;
+                            num(&mut c, 1.0, 30.0);
+                            if c >= 1.0 {
+                                params.buffer = Some(c.round() as u8);
+                            }
+                        }
+                        "variable_jump" => match v.to_ascii_lowercase().as_str() {
+                            "yes" | "true" | "on" => params.variable_jump = true,
+                            "no" | "false" | "off" => params.variable_jump = false,
+                            _ => notes.push(Note {
+                                line: lineno,
+                                severity: Severity::Error,
+                                code: "bad_value",
+                                message: format!("line {lineno}: `variable_jump` must be yes or no, got `{v}`"),
+                            }),
+                        },
+                        "air_jumps" => {
+                            let mut a = -1.0;
+                            num(&mut a, 0.0, 3.0);
+                            if a >= 0.0 {
+                                params.air_jumps = a.round() as u8;
+                            }
+                        }
+                        "player" | "player_size" => match parse_size(v) {
+                            Some(wh) => params.player = Some(wh),
+                            None => notes.push(Note {
+                                line: lineno,
+                                severity: Severity::Error,
+                                code: "bad_value",
+                                message: format!("line {lineno}: `{k}` must be WIDTHxHEIGHT in px of a 16 px tile, each from 2 to 64, like `10x14`, got `{v}`"),
+                            }),
+                        },
                         "coins" => match v.to_ascii_lowercase().as_str() {
                             "all" | "required" | "need_all" => params.all_coins = true,
                             "any" | "optional" | "bonus" => params.all_coins = false,
@@ -867,6 +934,24 @@ impl Level {
         }
         if p.all_coins {
             let _ = writeln!(s, "coins: all");
+        }
+        if let Some(g) = p.gravity {
+            let _ = writeln!(s, "gravity: {}", fmt_num(g));
+        }
+        if let Some(c) = p.coyote {
+            let _ = writeln!(s, "coyote: {c}");
+        }
+        if let Some(b) = p.buffer {
+            let _ = writeln!(s, "jump_buffer: {b}");
+        }
+        if !p.variable_jump {
+            let _ = writeln!(s, "variable_jump: no");
+        }
+        if p.air_jumps > 0 {
+            let _ = writeln!(s, "air_jumps: {}", p.air_jumps);
+        }
+        if let Some((w, h)) = p.player {
+            let _ = writeln!(s, "player: {}x{}", fmt_num(w), fmt_num(h));
         }
         for (k, v) in &self.extra_header {
             let _ = writeln!(s, "{k}: {v}");

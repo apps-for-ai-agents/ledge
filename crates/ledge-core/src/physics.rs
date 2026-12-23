@@ -11,6 +11,8 @@ pub const F_CLIMB: u8 = 2;
 pub const F_PREVJ: u8 = 4;
 pub const F_DEAD: u8 = 8;
 pub const F_WON: u8 = 16;
+pub const F_AIR_SHIFT: u8 = 5;
+pub const F_AIR: u8 = 96;
 
 pub const EV_COIN: u8 = 1;
 pub const EV_KEY: u8 = 2;
@@ -60,6 +62,9 @@ impl State {
     pub fn over(&self) -> bool {
         self.flags & (F_DEAD | F_WON) != 0
     }
+    pub fn air_used(&self) -> u8 {
+        (self.flags & F_AIR) >> F_AIR_SHIFT
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -74,6 +79,7 @@ pub struct Phys {
     pub buffer: u8,
     pub pw: i32,
     pub ph: i32,
+    pub air: u8,
     pub jump_scale: f64,
     pub speed_scale: f64,
 }
@@ -96,7 +102,10 @@ impl Phys {
         let p = &lvl.params;
         let run = ((p.speed * speed_scale * TILE as f64) / FPS as f64).round().max(1.0) as i32;
         let rise = ((p.jump + LEDGE_MARGIN) * jump_scale * TILE as f64).round().max(PX as f64);
-        let g = ((2.0 * rise) / (APEX_FRAMES * APEX_FRAMES)).round().max(1.0) as i32;
+        let g = match p.gravity {
+            Some(gr) => ((gr * TILE as f64) / (FPS * FPS) as f64).round().max(1.0) as i32,
+            None => ((2.0 * rise) / (APEX_FRAMES * APEX_FRAMES)).round().max(1.0) as i32,
+        };
         let mut v0 = ((2.0 * rise * g as f64).sqrt()) as i32;
         while rise_of(v0, g) < rise as i64 {
             v0 += 1;
@@ -105,21 +114,23 @@ impl Phys {
             v0 -= 1;
         }
         let max_fall = v0.min(TILE - PX).max(g);
-        let (pw, ph) = match lvl.mode {
-            Mode::Platformer => (10 * PX, 14 * PX),
-            Mode::TopDown => (10 * PX, 10 * PX),
+        let (pw, ph) = match (p.player, lvl.mode) {
+            (Some((w, h)), _) => (((w * PX as f64).round() as i32).max(2), ((h * PX as f64).round() as i32).max(2)),
+            (None, Mode::Platformer) => (10 * PX, 14 * PX),
+            (None, Mode::TopDown) => (10 * PX, 10 * PX),
         };
         Phys {
             run,
             v0,
             g,
-            cut: (v0 / 4).max(1),
+            cut: if p.variable_jump { (v0 / 4).max(1) } else { v0 + 1 },
             max_fall,
             climb: ((4.0 * TILE as f64) / FPS as f64).round() as i32,
-            coyote: 6,
-            buffer: 6,
+            coyote: p.coyote.unwrap_or(6),
+            buffer: p.buffer.unwrap_or(6).max(1),
             pw,
             ph,
+            air: p.air_jumps,
             jump_scale,
             speed_scale,
         }
@@ -476,10 +487,10 @@ impl<'a> World<'a> {
                 }
                 s.flags &= !(F_CLIMB | F_GROUND);
                 if climbing {
-                    s.flags |= F_CLIMB;
+                    s.flags = (s.flags | F_CLIMB) & !F_AIR;
                 }
                 if grounded {
-                    s.flags |= F_GROUND;
+                    s.flags = (s.flags | F_GROUND) & !F_AIR;
                     s.coyote = p.coyote;
                 } else {
                     s.coyote = 0;
@@ -500,6 +511,12 @@ impl<'a> World<'a> {
             s.buffer = 0;
             s.coyote = 0;
             s.riding = -1;
+            s.event |= EV_JUMP;
+        } else if jpress && !can_jump && s.event & EV_JUMP == 0 && s.air_used() < p.air {
+            s.vy = -p.v0;
+            s.buffer = 0;
+            s.riding = -1;
+            s.flags = (s.flags & !F_AIR) | ((s.air_used() + 1) << F_AIR_SHIFT);
             s.event |= EV_JUMP;
         }
         if !jp && s.vy < -p.cut {
@@ -535,7 +552,7 @@ impl<'a> World<'a> {
         }
         s.flags &= !(F_GROUND | F_CLIMB);
         if grounded {
-            s.flags |= F_GROUND;
+            s.flags = (s.flags | F_GROUND) & !F_AIR;
             s.coyote = p.coyote;
         } else {
             s.coyote = s.coyote.saturating_sub(1);

@@ -1,0 +1,7 @@
+topdown_crypt.lvl: 26x16 topdown
+  info    beatable in 4.5 s, 6 of 6 coins
+  warning search stopped at the limit of 12000000 states; results may be incomplete (raise it with `--max-states N` or the MCP argument `max_states`)
+  result  beatable in 4.5 s, 6 of 6 coins
+  replay  won at frame 272, 6 coins
+  inputs  U12 RU5 LU9 R13 RD13 R47 RD16 U20 RU10 R2 RD19 R4 RU2 R30 RD3 R10 RU20 D20 RD10 RU7
+  search  15075777 states in 8 searches

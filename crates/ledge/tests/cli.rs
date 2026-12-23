@@ -44,6 +44,34 @@ fn check_json_is_valid() {
 }
 
 #[test]
+fn capped_search_is_unknown_not_unbeatable() {
+    let (code, out, _) = run(&["check", "demo/sky-v1.lvl", "--max-states", "500"]);
+    assert_eq!(code, 3, "{out}");
+    assert!(out.contains("UNKNOWN (search limit)"), "{out}");
+    assert!(out.contains("not reached before the search limit (500 states); this is not proof that it is unreachable"), "{out}");
+    assert!(out.contains("--max-states"), "{out}");
+    for claim in ["NOT beatable", "3x", "needs a", "walled off"] {
+        assert!(!out.contains(claim), "{claim}: {out}");
+    }
+    let (code, out, _) = run(&["check", "demo/sky-v1.lvl", "--max-states", "500", "--json"]);
+    assert_eq!(code, 3);
+    let v: Value = serde_json::from_str(out.trim()).unwrap();
+    assert!(v["beatable"].is_null(), "{out}");
+    assert_eq!(v["verdict"], "unknown");
+    assert_eq!(v["capped"], true);
+    let (code, out, _) = run(&["solve", "demo/sky-v1.lvl", "--max-states", "500"]);
+    assert_eq!(code, 3, "{out}");
+    let (code, out, _) = run(&["check", "demo/sky-v1.lvl", "--json"]);
+    assert_eq!(code, 1);
+    let v: Value = serde_json::from_str(out.trim()).unwrap();
+    assert_eq!(v["verdict"], "not_beatable");
+    assert_eq!(v["capped"], false);
+    let (code, _, err) = run(&["check", "demo/sky-v1.lvl", "--max-states", "0"]);
+    assert_eq!(code, 2);
+    assert!(err.contains("--max-states"), "{err}");
+}
+
+#[test]
 fn solve_then_play_wins() {
     let (code, out, _) = run(&["solve", "demo/sky-v2.lvl"]);
     assert_eq!(code, 0);
@@ -111,6 +139,85 @@ fn stdin_and_bad_input() {
     let (code, _, err) = run(&["frobnicate"]);
     assert_eq!(code, 2);
     assert!(err.contains("unknown command"));
+}
+
+#[test]
+fn unknown_flags_fail_with_a_suggestion() {
+    let cases: &[(&[&str], &str)] = &[
+        (&["check", "demo/sky-v1.lvl", "--jsn"], "unknown flag `--jsn`; did you mean `--json`?"),
+        (&["solve", "demo/sky-v1.lvl", "--jsno"], "unknown flag `--jsno`; did you mean `--json`?"),
+        (&["render", "demo/sky-v1.lvl", "--scal", "3"], "unknown flag `--scal`; did you mean `--scale`?"),
+        (&["render", "demo/sky-v1.lvl", "--no-mark"], "unknown flag `--no-mark`; did you mean `--no-marks`?"),
+        (&["play", "demo/sky-v1.lvl", "--web", "--no-opn"], "unknown flag `--no-opn`; did you mean `--no-open`?"),
+        (&["play", "demo/sky-v1.lvl", "--imputs", "R10"], "unknown flag `--imputs`; did you mean `--inputs`?"),
+        (&["new", "--widht", "40"], "unknown flag `--widht`; did you mean `--width`?"),
+        (&["import", "x.ldtk", "--levle", "A"], "unknown flag `--levle`; did you mean `--level`?"),
+        (&["bench", "demo/sky-v1.lvl", "--run", "2"], "unknown flag `--run`; did you mean `--runs`?"),
+        (&["check", "demo/sky-v1.lvl", "--web"], "unknown flag `--web`; `--web` belongs to `ledge play`"),
+        (&["mcp", "--verbose"], "unknown flag `--verbose`; `ledge mcp` takes no flags"),
+        (&["legend", "--zzz"], "unknown flag `--zzz`; `ledge legend` takes no flags"),
+        (&["check", "demo/sky-v1.lvl", "demo/sky-v2.lvl"], "unexpected argument `demo/sky-v2.lvl`; `ledge check` takes one level file"),
+        (&["render", "demo/sky-v1.lvl", "-o"], "`-o` needs a value"),
+        (&["check", "demo/sky-v1.lvl", "--json=yes"], "`--json` takes no value"),
+        (&["chek", "demo/sky-v1.lvl"], "unknown command `chek`; did you mean `check`?"),
+    ];
+    for (args, want) in cases {
+        let (code, out, err) = run(args);
+        assert_eq!(code, 2, "{args:?}: {out}{err}");
+        assert!(err.contains(want), "{args:?}: wanted `{want}`, got: {err}");
+        assert!(out.is_empty(), "{args:?} printed before failing: {out}");
+    }
+    let (code, out, _) = run(&["check", "demo/sky-v1.lvl", "--json", "--quiet"]);
+    assert_eq!(code, 1, "{out}");
+    let (code, out, _) = run(&["check", "--help"]);
+    assert_eq!(code, 0);
+    assert!(out.contains("usage:"), "{out}");
+}
+
+#[cfg(unix)]
+#[test]
+fn play_web_opens_a_browser_only_on_a_terminal_or_with_open() {
+    use std::os::unix::fs::PermissionsExt;
+    let bin_dir = tmp("fake-opener");
+    std::fs::create_dir_all(&bin_dir).unwrap();
+    let marker = bin_dir.join("opened.txt");
+    for name in ["open", "xdg-open"] {
+        let p = bin_dir.join(name);
+        std::fs::write(&p, format!("#!/bin/sh\necho \"$1\" >> '{}'\n", marker.display())).unwrap();
+        std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    let path = format!("{}:{}", bin_dir.display(), std::env::var("PATH").unwrap_or_default());
+    let page = tmp("sky-web.html");
+    let play = |extra: &[&str]| {
+        let mut args = vec!["play", "demo/sky-v1.lvl", "--web", "-o", page.to_str().unwrap()];
+        args.extend_from_slice(extra);
+        let o = Command::new(bin()).args(&args).current_dir(root()).env("PATH", &path).env("DISPLAY", ":0").env_remove("CI").output().unwrap();
+        (o.status.code().unwrap_or(-1), String::from_utf8_lossy(&o.stdout).to_string())
+    };
+    let wait_for = |secs: u64| {
+        let t0 = std::time::Instant::now();
+        while t0.elapsed() < std::time::Duration::from_secs(secs) {
+            if marker.exists() {
+                return true;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
+        marker.exists()
+    };
+    let _ = std::fs::remove_file(&marker);
+    let (code, out) = play(&[]);
+    assert_eq!(code, 0, "{out}");
+    assert!(out.contains("pass --open"), "{out}");
+    assert!(!wait_for(1), "a piped `ledge play --web` opened a browser");
+    let (code, out) = play(&["--open", "--no-open"]);
+    assert_eq!(code, 0, "{out}");
+    assert!(!wait_for(1), "--no-open opened a browser");
+    let (code, out) = play(&["--open"]);
+    assert_eq!(code, 0, "{out}");
+    assert!(out.contains("opened it in the browser"), "{out}");
+    assert!(wait_for(10), "--open did not run the opener");
+    let html = std::fs::read_to_string(&page).unwrap();
+    assert!(html.contains("id=\"pad\"") && html.contains("Let the agent fix it"), "the page lacks the touch controls");
 }
 
 struct Mcp {
@@ -201,6 +308,15 @@ fn mcp_agent_loop() {
     let img = r["content"].as_array().unwrap().iter().find(|c| c["type"] == "image").unwrap();
     assert_eq!(img["mimeType"], "image/png");
     assert!(img["data"].as_str().unwrap().starts_with("iVBORw0KGgo"));
+
+    let r = m.call("level_check", json!({"text": broken, "max_states": 500}));
+    assert_eq!(r["isError"], false, "{}", text_of(&r));
+    assert!(r["structuredContent"]["beatable"].is_null(), "{}", text_of(&r));
+    assert_eq!(r["structuredContent"]["verdict"], "unknown");
+    let r = m.call("level_solve", json!({"text": broken, "max_states": 500}));
+    assert_eq!(r["structuredContent"]["verdict"], "unknown");
+    let r = m.call("level_check", json!({"text": broken, "max_states": -1}));
+    assert_eq!(r["isError"], true);
 
     let r = m.req("tools/call", json!({"name": "nope", "arguments": {}}));
     assert!(r["error"]["code"].as_i64().is_some());

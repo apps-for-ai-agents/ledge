@@ -1,0 +1,5 @@
+topdown_two_guards.lvl: 11x3 topdown
+  error   the enemy patrolling (3,1)-(4,1) and the enemy patrolling (4,1)-(7,1) together block the only path to the goal at (9,1)
+          fix: shorten its patrol, slow it down, or leave a gap the player can wait in
+  result  NOT beatable
+  search  7392505 states in 5 searches

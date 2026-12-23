@@ -1,6 +1,7 @@
 use ledge_core::level::{Level, Severity, FPS};
 use ledge_core::physics::World;
-use ledge_core::{check, Replay, Report};
+use ledge_core::{check, check_with, Replay, Report};
+use ledge_import::GodotUnits;
 use ledge_render::{Mark, MarkKind, Overlay};
 
 pub fn with_ms(json: &str, ms: f64) -> String {
@@ -24,9 +25,11 @@ pub fn label_for(code: &str, needs: Option<f64>, max: Option<f64>) -> String {
     }
 }
 
-pub fn marks(r: &Report) -> Vec<Mark> {
+pub fn marks_in(r: &Report, units: Option<&GodotUnits>) -> Vec<Mark> {
     let mut v: Vec<Mark> = Vec::new();
-    for d in &r.diags {
+    let mut order: Vec<&ledge_core::Diag> = r.diags.iter().collect();
+    order.sort_by_key(|d| !(d.code.starts_with("goal") || d.message.contains("goal at")));
+    for d in order {
         let Some(at) = d.at else { continue };
         let kind = match d.severity {
             Severity::Error => MarkKind::Error,
@@ -36,7 +39,9 @@ pub fn marks(r: &Report) -> Vec<Mark> {
         if v.iter().any(|m| m.tile == at) {
             continue;
         }
-        v.push(Mark { tile: at, kind, label: Some(label_for(d.code, d.needs, d.max)) });
+        let text = units.and_then(|u| ledge_import::godot_label(d, u)).unwrap_or_else(|| label_for(d.code, d.needs, d.max));
+        let near_same = v.iter().any(|m| m.label.as_deref() == Some(text.as_str()) && (m.tile.0 - at.0).abs() <= 4 && (m.tile.1 - at.1).abs() <= 2);
+        v.push(Mark { tile: at, kind, label: if near_same { None } else { Some(text) } });
     }
     v
 }
@@ -69,19 +74,59 @@ pub fn first_problem(r: &Report) -> Option<String> {
     })
 }
 
-pub fn render_png(lvl: &Level, r: &Report, scale: usize, with_marks: bool) -> Vec<u8> {
-    let world = World::new(lvl);
-    let ov = Overlay {
-        marks: if with_marks { marks(r) } else { Vec::new() },
-        trail: if r.beatable { trail(lvl, &r.solution) } else { Vec::new() },
-        banner: Some(banner(lvl, r)),
-        status: if with_marks { first_problem(r) } else { None },
-    };
-    let f = ledge_render::draw(lvl, &world.spawn(), &world.phys, &ov);
-    ledge_render::encode_png(&ledge_render::scale(&f, scale))
+pub fn first_problem_in(r: &Report, units: Option<&GodotUnits>) -> Option<String> {
+    if let Some(u) = units {
+        if let Some(s) = r.diags.iter().filter(|d| d.severity == Severity::Error).find_map(|d| ledge_import::godot_status(d, u)) {
+            return Some(s);
+        }
+    }
+    first_problem(r)
 }
 
-pub fn render_gif(lvl: &Level, r: &Report, inputs: &[u8], scale: usize, every: usize) -> Vec<u8> {
+pub fn parse_size(s: &str) -> Result<(usize, usize), String> {
+    let (w, h) = s.split_once(['x', 'X']).ok_or_else(|| format!("size must look like 1200x675, got `{s}`"))?;
+    let w: usize = w.trim().parse().map_err(|_| format!("bad size `{s}`"))?;
+    let h: usize = h.trim().parse().map_err(|_| format!("bad size `{s}`"))?;
+    if !(64..=4096).contains(&w) || !(64..=4096).contains(&h) {
+        return Err("size must be between 64x64 and 4096x4096".into());
+    }
+    Ok((w, h))
+}
+
+fn fit(lvl: &Level, ov: &Overlay, scale: Option<usize>, size: (usize, usize)) -> (usize, (i32, i32)) {
+    let lh = lvl.h.max(1) as usize * 16;
+    let k = scale.unwrap_or_else(|| size.1.div_ceil(lh).clamp(2, 6)).clamp(1, 8);
+    let vw = size.0.div_ceil(k) as i32;
+    let vh = size.1.div_ceil(k) as i32 - ledge_render::bars_height(ov, vw);
+    (k, (vw, vh.max(16)))
+}
+
+pub fn render_png_sized(lvl: &Level, r: &Report, scale: Option<usize>, size: Option<(usize, usize)>, with_marks: bool, units: Option<&GodotUnits>) -> Vec<u8> {
+    let world = World::new(lvl);
+    let ov = Overlay {
+        marks: if with_marks { marks_in(r, units) } else { Vec::new() },
+        trail: if r.beatable { trail(lvl, &r.solution) } else { Vec::new() },
+        banner: Some(banner(lvl, r)),
+        status: if with_marks { first_problem_in(r, units) } else { None },
+        ..Default::default()
+    };
+    let st = world.spawn();
+    let f = match size {
+        None => ledge_render::scale(&ledge_render::draw(lvl, &st, &world.phys, &ov), scale.unwrap_or(2)),
+        Some(sz) => {
+            let (k, (vw, vh)) = fit(lvl, &ov, scale, sz);
+            let (cx, cy) = match ov.marks.iter().find(|m| m.kind == MarkKind::Error).or(ov.marks.first()) {
+                Some(m) => (m.tile.0 * 16 + 8, m.tile.1 * 16 + 8),
+                None => ((st.x + world.phys.pw / 2) / 256, (st.y + world.phys.ph / 2) / 256),
+            };
+            let view = ledge_render::View::around(lvl, cx, cy, vw, vh);
+            ledge_render::crop(&ledge_render::scale(&ledge_render::draw_view(lvl, &st, &world.phys, &ov, view), k), sz.0, sz.1)
+        }
+    };
+    ledge_render::encode_png(&f)
+}
+
+pub fn render_gif_sized(lvl: &Level, r: &Report, inputs: &[u8], scale: Option<usize>, size: Option<(usize, usize)>, every: usize) -> Vec<u8> {
     let rp = ledge_core::replay(lvl, inputs);
     let status = if rp.won {
         format!("WON IN {:.1} S, {} OF {} COINS", rp.frames as f64 / FPS as f64, rp.coins, lvl.coins.len())
@@ -89,33 +134,39 @@ pub fn render_gif(lvl: &Level, r: &Report, inputs: &[u8], scale: usize, every: u
         rp.cause.to_ascii_uppercase()
     };
     let ov = Overlay {
-        marks: Vec::new(),
-        trail: Vec::new(),
         banner: Some(banner(lvl, r)),
         status: Some(status),
+        ..Default::default()
     };
-    let frames: Vec<ledge_render::Frame> = ledge_render::render_run(lvl, inputs, every, &ov).iter().map(|f| ledge_render::scale(f, scale)).collect();
+    let frames: Vec<ledge_render::Frame> = match size {
+        None => ledge_render::render_run(lvl, inputs, every, &ov).iter().map(|f| ledge_render::scale(f, scale.unwrap_or(2))).collect(),
+        Some(sz) => {
+            let (k, view) = fit(lvl, &ov, scale, sz);
+            ledge_render::render_run_view(lvl, inputs, every, &ov, Some(view)).iter().map(|f| ledge_render::crop(&ledge_render::scale(f, k), sz.0, sz.1)).collect()
+        }
+    };
     let delay = ((every as f64 * 100.0 / FPS as f64).round() as u16).max(2);
     ledge_render::encode_gif(&frames, delay)
 }
 
-pub fn render_file(lvl: &Level, out: &str, scale: usize, every: usize, inputs: Option<Vec<u8>>, with_marks: bool) -> Result<String, String> {
-    let r = check(lvl);
+pub fn render_file_sized(lvl: &Level, out: &str, scale: Option<usize>, size: Option<(usize, usize)>, every: usize, inputs: Option<Vec<u8>>, with_marks: bool, units: Option<&GodotUnits>, max_states: usize) -> Result<String, String> {
+    let r = check_with(lvl, max_states);
     let lower = out.to_ascii_lowercase();
     let bytes = if lower.ends_with(".gif") {
         let inputs = match inputs {
             Some(i) => i,
             None if r.beatable => r.solution.clone(),
             None => {
-                let png = render_png(lvl, &r, scale, with_marks);
+                let png = render_png_sized(lvl, &r, scale, size, with_marks, units);
                 let alt = format!("{}.png", out.trim_end_matches(".gif").trim_end_matches(".GIF"));
                 std::fs::write(&alt, png).map_err(|e| format!("{alt}: {e}"))?;
-                return Err(format!("level is not beatable, so there is no run to animate; wrote the diagnostics picture to {alt}"));
+                let why = if r.unknown() { "the search hit its limit" } else { "level is not beatable" };
+                return Err(format!("{why}, so there is no run to animate; wrote the diagnostics picture to {alt}"));
             }
         };
-        render_gif(lvl, &r, &inputs, scale, every)
+        render_gif_sized(lvl, &r, &inputs, scale, size, every)
     } else if lower.ends_with(".png") {
-        render_png(lvl, &r, scale, with_marks)
+        render_png_sized(lvl, &r, scale, size, with_marks, units)
     } else {
         return Err(format!("{out}: use a .png or .gif file name"));
     };

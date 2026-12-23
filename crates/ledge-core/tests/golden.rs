@@ -4,7 +4,7 @@ use std::path::PathBuf;
 fn expectation(stem: &str) -> (&'static str, Option<&'static str>) {
     match stem {
         s if s.starts_with("beatable_") => ("beatable", None),
-        "topdown_maze" | "door_key" => ("beatable", None),
+        "topdown_maze" | "door_key" | "topdown_crypt" => ("beatable", None),
         "impossible_jump" | "impossible_ledge4" | "gap_too_wide" => ("unbeatable", Some("goal_unreachable")),
         "coin_unreachable" => ("beatable_with_errors", Some("unreachable")),
         "coins_skipped" => ("beatable_with_errors", Some("softlock")),
@@ -13,7 +13,8 @@ fn expectation(stem: &str) -> (&'static str, Option<&'static str>) {
         "door_no_key" => ("unbeatable", Some("goal_behind_locked_door")),
         "low_ceiling" => ("unbeatable", Some("goal_blocked_by_ceiling")),
         "topdown_walled" => ("unbeatable", Some("goal_unreachable")),
-        "enemy_blocks" => ("unbeatable", Some("goal_blocked_by_enemy")),
+        "enemy_blocks" | "topdown_two_guards" => ("unbeatable", Some("goal_blocked_by_enemy")),
+        "no_floor" => ("unbeatable", Some("no_floor")),
         _ => ("any", None),
     }
 }
@@ -45,6 +46,9 @@ fn golden_levels() {
         }
         out.push_str(&format!("  search  {} states in {} searches\n", r.states, r.searches));
         let (kind, code) = expectation(&stem);
+        if out.contains("walled off") && stem != "topdown_walled" {
+            failures.push(format!("{stem}: a target is called walled off\n{out}"));
+        }
         match kind {
             "beatable" => {
                 if !r.beatable || r.errors() > 0 {
@@ -57,7 +61,7 @@ fn golden_levels() {
                 }
             }
             "unbeatable" => {
-                if r.beatable {
+                if r.beatable || r.unknown() {
                     failures.push(format!("{stem}: expected NOT beatable\n{out}"));
                 }
             }

@@ -1,5 +1,6 @@
-use crate::ops;
+use crate::{gd, ops};
 use ledge_core::level::{is_map_char, Level};
+use ledge_import::GodotLevel;
 use serde_json::{json, Value};
 use std::io::{BufRead, Write};
 
@@ -8,15 +9,32 @@ const VERSIONS: &[&str] = &["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-0
 
 fn src_props() -> Value {
     json!({
-        "path": {"type": "string", "description": "Level file (.lvl text). Either path or text."},
-        "text": {"type": "string", "description": "Level text, instead of a file."}
+        "path": {"type": "string", "description": "Level file: .lvl text, or a Godot 4 scene (.tscn), which is imported first and reported in Godot px and cells as well. Either path or text."},
+        "text": {"type": "string", "description": "Level text, instead of a file."},
+        "goal": {"type": "string", "description": "Godot scenes only: the node name or path, or an x,y cell, to use as the goal when the scene has no Goal/Exit/Flag node."},
+        "mode": {"type": "string", "enum": ["platformer", "topdown"], "description": "Godot scenes only: override the detected mode."}
     })
+}
+
+fn max_states_prop() -> Value {
+    json!({"type": "integer", "minimum": 1, "description": "Most states each search may visit before it gives up (default 12,000,000, up to about 3 GB of memory). Raise it when the verdict is `unknown`."})
+}
+
+fn max_states(args: &Value) -> Result<usize, String> {
+    match args.get("max_states") {
+        None | Some(Value::Null) => Ok(ledge_core::DEFAULT_MAX_STATES),
+        Some(v) => v.as_u64().filter(|n| *n > 0).map(|n| n as usize).ok_or_else(|| "max_states must be a positive integer".into()),
+    }
 }
 
 fn tools() -> Value {
     let mut check_props = src_props();
+    check_props["max_states"] = max_states_prop();
+    let mut solve_props = src_props();
+    solve_props["max_states"] = max_states_prop();
     check_props["json"] = json!({"type": "boolean", "description": "Also return the full JSON report as text (it is always in structuredContent)."});
     let mut render_props = src_props();
+    render_props["max_states"] = max_states_prop();
     render_props["out"] = json!({"type": "string", "description": "Output file: .png (level with diagnostics and the solver's path) or .gif (animation of the solver's run). Default: next to the level."});
     render_props["inputs"] = json!({"type": "string", "description": "Optional input sequence to animate instead of the solver's run, e.g. \"R30 RJ14 R20\"."});
     render_props["scale"] = json!({"type": "integer", "minimum": 1, "maximum": 8, "description": "Pixel scale, default 2."});
@@ -45,18 +63,21 @@ fn tools() -> Value {
         {
             "name": "level_write",
             "title": "Write level",
-            "description": "Write a whole level file and immediately play it headless. Returns the diagnostics (unreachable items with the jump needed, softlocks, blockers) and whether it is beatable.",
+            "description": "Write a whole level file and immediately play it headless. Returns the diagnostics (unreachable items with the jump needed, softlocks, blockers) and whether it is beatable. Verdict `unknown` (beatable: null) means the search hit its limit: nothing is proven, raise max_states.",
             "inputSchema": {"type": "object", "required": ["path", "text"], "properties": {
                 "path": {"type": "string"},
-                "text": {"type": "string", "description": "Full level text: optional `key: value` header lines, then `map:` and rows of map characters."}
+                "text": {"type": "string", "description": "Full level text: optional `key: value` header lines, then `map:` and rows of map characters."},
+                "max_states": max_states_prop()
             }}
         },
         {
             "name": "level_edit",
             "title": "Edit level",
-            "description": "Edit a level file in place and re-check it. Coordinates are (x=column, y=row) from the top-left tile, starting at 0. Edits apply in this order: resize, header, rows, fill, set.",
+            "description": "Edit a level file in place and re-check it. Coordinates are (x=column, y=row) from the top-left tile, starting at 0. Edits apply in this order: resize, header, rows, fill, set. On a Godot scene (.tscn) the edit is written back into the scene: changed cells become tiles (the atlas tile used most with the same neighbours), moved or removed objects move or delete their nodes, and the rest of the file stays byte for byte; resize is refused and header keys are reported, not written. Verdict `unknown` means the search hit its limit (raise max_states).",
             "inputSchema": {"type": "object", "required": ["path"], "properties": {
-                "path": {"type": "string"},
+                "path": {"type": "string", "description": "A .lvl file or a Godot 4 scene (.tscn)."},
+                "goal": {"type": "string", "description": "Godot scenes only: same as for level_check."},
+                "max_states": max_states_prop(),
                 "set": {"type": "array", "description": "Single tiles.", "items": {"type": "object", "required": ["x", "y", "tile"], "properties": {
                     "x": {"type": "integer"}, "y": {"type": "integer"}, "tile": {"type": "string", "description": "One map character, e.g. \"#\" or \".\"."}
                 }}},
@@ -73,22 +94,22 @@ fn tools() -> Value {
         {
             "name": "level_read",
             "title": "Read level",
-            "description": "Read a level file with a column ruler and row numbers, so coordinates in diagnostics can be matched to the map.",
-            "inputSchema": {"type": "object", "required": ["path"], "properties": {"path": {"type": "string"}}},
+            "description": "Read a level file with a column ruler and row numbers, so coordinates in diagnostics can be matched to the map. A Godot scene (.tscn) is shown as the level it imports to, with the import notes.",
+            "inputSchema": {"type": "object", "required": ["path"], "properties": src_props()},
             "annotations": {"readOnlyHint": true}
         },
         {
             "name": "level_check",
             "title": "Check level",
-            "description": "Play the level headless with the real physics and report: beatable or not, the time and coins of a winning run, and every problem with coordinates and numbers (e.g. \"unreachable: coin at (14,3) needs a 4.2-tile jump, max is 3.0\", softlocks, spikes or enemies that block the only path).",
+            "description": "Play the level headless with the real physics and report: beatable or not, the time and coins of a winning run, and every problem with coordinates and numbers (e.g. \"unreachable: coin at (14,3) needs a 4.2-tile jump, max is 3.0\", softlocks, spikes or enemies that block the only path). Takes a Godot scene (.tscn) too: then each problem also names the node, its Godot cell and px position, and the jump in px and JUMP_VELOCITY that would reach it. The verdict is `beatable`, `not_beatable` or `unknown`; `unknown` (beatable: null, capped: true) means the search hit its limit and nothing is proven unreachable: raise max_states, do not edit the level on that basis.",
             "inputSchema": {"type": "object", "properties": check_props},
             "annotations": {"readOnlyHint": true}
         },
         {
             "name": "level_solve",
             "title": "Solve level",
-            "description": "Return a winning input sequence found by the solver (replayable with level_replay or `ledge play --inputs`).",
-            "inputSchema": {"type": "object", "properties": src_props()},
+            "description": "Return a winning input sequence found by the solver (replayable with level_replay or `ledge play --inputs`). Verdict `unknown` means the search hit its limit (raise max_states).",
+            "inputSchema": {"type": "object", "properties": solve_props},
             "annotations": {"readOnlyHint": true}
         },
         {
@@ -106,10 +127,13 @@ fn tools() -> Value {
         },
         {
             "name": "level_import",
-            "title": "Import LDtk or Tiled map",
-            "description": "Convert an LDtk (.ldtk) or Tiled (.tmj, .json, .tmx) map into level text, optionally writing it to `out`.",
+            "title": "Import Godot, LDtk or Tiled map",
+            "description": "Convert a Godot 4 scene (.tscn: TileMapLayer or TileMap tiles with their TileSet collision, player script physics, coins, goal, moving platforms), an LDtk (.ldtk) or a Tiled (.tmj, .json, .tmx) map into level text, optionally writing it to `out`. The notes say how each part was read.",
             "inputSchema": {"type": "object", "required": ["path"], "properties": {
-                "path": {"type": "string"}, "level": {"type": "string", "description": "LDtk level identifier or index."}, "out": {"type": "string"}
+                "path": {"type": "string"}, "level": {"type": "string", "description": "LDtk level identifier or index."}, "out": {"type": "string"},
+                "goal": {"type": "string", "description": "Godot scenes only: the node or x,y cell to use as the goal."},
+                "mode": {"type": "string", "enum": ["platformer", "topdown"], "description": "Godot scenes only: override the detected mode."},
+                "max_states": max_states_prop()
             }}
         }
     ])
@@ -119,24 +143,45 @@ fn text_content(s: String) -> Value {
     json!({"type": "text", "text": s})
 }
 
-fn load(args: &Value) -> Result<(String, String), String> {
-    if let Some(t) = args.get("text").and_then(|v| v.as_str()) {
-        return Ok((t.to_string(), "level".into()));
-    }
-    if let Some(p) = args.get("path").and_then(|v| v.as_str()) {
-        let t = std::fs::read_to_string(p).map_err(|e| format!("{p}: {e}"))?;
-        return Ok((t, p.to_string()));
-    }
-    Err("give `path` (a level file) or `text` (level text)".into())
+fn sarg(args: &Value, k: &str) -> Option<String> {
+    args.get(k).and_then(|v| v.as_str()).map(String::from)
 }
 
-fn report_result(label: &str, text: &str) -> (Vec<Value>, Value) {
+fn open_scene(p: &str, args: &Value) -> Result<GodotLevel, String> {
+    gd::open(p, sarg(args, "goal"), sarg(args, "mode"))
+}
+
+fn load_g(args: &Value) -> Result<(String, String, Option<GodotLevel>), String> {
+    if let Some(t) = args.get("text").and_then(|v| v.as_str()) {
+        return Ok((t.to_string(), "level".into(), None));
+    }
+    if let Some(p) = args.get("path").and_then(|v| v.as_str()) {
+        if gd::is_scene(p) {
+            let g = open_scene(p, args)?;
+            return Ok((g.imported.text.clone(), p.to_string(), Some(g)));
+        }
+        let t = std::fs::read_to_string(p).map_err(|e| format!("{p}: {e}"))?;
+        return Ok((t, p.to_string(), None));
+    }
+    Err("give `path` (a level file or Godot scene) or `text` (level text)".into())
+}
+
+fn load(args: &Value) -> Result<(String, String), String> {
+    load_g(args).map(|(t, l, _)| (t, l))
+}
+
+fn report_result(label: &str, text: &str, g: Option<&GodotLevel>, limit: usize) -> (Vec<Value>, Value) {
     let lvl = Level::parse(text);
     let t0 = std::time::Instant::now();
-    let r = ledge_core::check(&lvl);
+    let r = ledge_core::check_with(&lvl, limit);
     let ms = t0.elapsed().as_secs_f64() * 1000.0;
-    let js: Value = serde_json::from_str(&ops::with_ms(&r.to_json(), ms)).unwrap_or(Value::Null);
-    (vec![text_content(r.to_text(label))], js)
+    let raw = ops::with_ms(&r.to_json(), ms);
+    let (t, j) = match g {
+        Some(g) => (gd::text(&r.to_text(label), &r, g), gd::json(&raw, &r, g)),
+        None => (r.to_text(label), raw),
+    };
+    let js: Value = serde_json::from_str(&j).unwrap_or(Value::Null);
+    (vec![text_content(t)], js)
 }
 
 fn one_char(v: &Value) -> Result<u8, String> {
@@ -152,11 +197,25 @@ fn int(v: &Value, k: &str) -> Result<i32, String> {
     v.get(k).and_then(|x| x.as_i64()).map(|x| x as i32).ok_or_else(|| format!("missing integer `{k}`"))
 }
 
-fn edit(args: &Value) -> Result<(String, String), String> {
+struct Edited {
+    text: String,
+    path: String,
+    scene: Option<GodotLevel>,
+    notes: Vec<String>,
+}
+
+fn edit(args: &Value) -> Result<Edited, String> {
     let path = args.get("path").and_then(|v| v.as_str()).ok_or("missing `path`")?;
-    let text = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
+    let scene = if gd::is_scene(path) { Some(open_scene(path, args)?) } else { None };
+    let text = match &scene {
+        Some(g) => g.imported.text.clone(),
+        None => std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?,
+    };
     let mut lvl = Level::parse(&text);
     let mut changes = 0;
+    if scene.is_some() && args.get("resize").is_some() {
+        return Err("resize: a Godot scene keeps its size; edit cells inside it instead".into());
+    }
     if let Some(r) = args.get("resize") {
         let w = r.get("width").and_then(|v| v.as_i64()).unwrap_or(lvl.w as i64) as i32;
         let h = r.get("height").and_then(|v| v.as_i64()).unwrap_or(lvl.h as i64) as i32;
@@ -239,8 +298,14 @@ fn edit(args: &Value) -> Result<(String, String), String> {
         }
         out = head + &body;
     }
+    if let Some(g) = scene {
+        let (written, notes) = ledge_import::export_godot(&g, &out, true)?;
+        std::fs::write(path, &written).map_err(|e| format!("{path}: {e}"))?;
+        let back = open_scene(path, args)?;
+        return Ok(Edited { text: back.imported.text.clone(), path: path.to_string(), scene: Some(back), notes });
+    }
     std::fs::write(path, &out).map_err(|e| format!("{path}: {e}"))?;
-    Ok((out, path.to_string()))
+    Ok(Edited { text: out, path: path.to_string(), scene: None, notes: Vec::new() })
 }
 
 pub fn b64(data: &[u8]) -> String {
@@ -279,41 +344,58 @@ fn call(name: &str, args: &Value) -> Result<(Vec<Value>, Option<Value>), String>
         "level_write" => {
             let p = args.get("path").and_then(|v| v.as_str()).ok_or("missing `path`")?;
             let t = args.get("text").and_then(|v| v.as_str()).ok_or("missing `text`")?;
+            if gd::is_scene(p) {
+                return Err("level_write writes .lvl text; to change a Godot scene use level_edit on it".into());
+            }
+            let limit = max_states(args)?;
             std::fs::write(p, t).map_err(|e| format!("{p}: {e}"))?;
-            let (c, js) = report_result(p, t);
+            let (c, js) = report_result(p, t, None, limit);
             Ok((c, Some(js)))
         }
         "level_edit" => {
-            let (text, p) = edit(args)?;
-            let (mut c, js) = report_result(&p, &text);
-            let lvl = Level::parse(&text);
+            let limit = max_states(args)?;
+            let ed = edit(args)?;
+            let (mut c, js) = report_result(&ed.path, &ed.text, ed.scene.as_ref(), limit);
+            if !ed.notes.is_empty() {
+                c.insert(0, text_content(format!("written to {}:\n{}", ed.path, ed.notes.iter().map(|n| format!("  {n}")).collect::<Vec<_>>().join("\n"))));
+            }
+            let lvl = Level::parse(&ed.text);
             c.push(text_content(format!("map after the edit:\n{}", ops::ruler(&lvl))));
             Ok((c, Some(js)))
         }
         "level_read" => {
-            let (text, _) = load(args)?;
+            let (text, _, g) = load_g(args)?;
             let lvl = Level::parse(&text);
-            Ok((vec![text_content(format!("{text}\nwith coordinates:\n{}", ops::ruler(&lvl)))], None))
+            let notes = match &g {
+                Some(g) => format!("\n{}\nimport notes:\n{}\n", ledge_import::godot_units_line(&g.units), g.imported.notes.iter().map(|n| format!("  {n}")).collect::<Vec<_>>().join("\n")),
+                None => String::new(),
+            };
+            Ok((vec![text_content(format!("{text}\nwith coordinates:\n{}{notes}", ops::ruler(&lvl)))], None))
         }
         "level_check" => {
-            let (text, label) = load(args)?;
-            let (mut c, js) = report_result(&label, &text);
+            let (text, label, g) = load_g(args)?;
+            let (mut c, js) = report_result(&label, &text, g.as_ref(), max_states(args)?);
             if args.get("json").and_then(|v| v.as_bool()).unwrap_or(false) {
                 c.push(text_content(js.to_string()));
             }
             Ok((c, Some(js)))
         }
         "level_solve" => {
-            let (text, label) = load(args)?;
+            let (text, label, g) = load_g(args)?;
             let lvl = Level::parse(&text);
-            let r = ledge_core::check(&lvl);
+            let r = ledge_core::check_with(&lvl, max_states(args)?);
             if !r.beatable {
-                return Ok((vec![text_content(r.to_text(&label))], Some(json!({"beatable": false}))));
+                let t = match &g {
+                    Some(g) => gd::text(&r.to_text(&label), &r, g),
+                    None => r.to_text(&label),
+                };
+                let beatable = if r.unknown() { Value::Null } else { Value::Bool(false) };
+                return Ok((vec![text_content(t)], Some(json!({"beatable": beatable, "verdict": r.verdict(), "capped": r.capped}))));
             }
             let tr = ledge_core::trace::encode(&r.solution);
             Ok((
                 vec![text_content(format!("{}\ninputs: {tr}", r.headline()))],
-                Some(json!({"beatable": true, "inputs": tr, "frames": r.frames, "time_s": r.seconds(), "coins": r.coins_got, "coins_total": r.coins_total})),
+                Some(json!({"beatable": true, "verdict": r.verdict(), "capped": r.capped, "inputs": tr, "frames": r.frames, "time_s": r.seconds(), "coins": r.coins_got, "coins_total": r.coins_total})),
             ))
         }
         "level_replay" => {
@@ -329,19 +411,19 @@ fn call(name: &str, args: &Value) -> Result<(Vec<Value>, Option<Value>), String>
             Ok((vec![text_content(line.clone())], Some(json!({"won": rp.won, "dead": rp.dead, "frames": rp.frames, "coins": rp.coins, "result": line}))))
         }
         "level_render" => {
-            let (text, label) = load(args)?;
+            let (text, label, g) = load_g(args)?;
             let lvl = Level::parse(&text);
             if lvl.has_errors() {
                 return Err(ledge_core::check(&lvl).to_text(&label));
             }
             let scale = args.get("scale").and_then(|v| v.as_i64()).unwrap_or(2).clamp(1, 8) as usize;
-            let default_out = if label == "level" { "level.png".to_string() } else { format!("{}.png", label.trim_end_matches(".lvl")) };
+            let default_out = if label == "level" { "level.png".to_string() } else { format!("{}.png", label.trim_end_matches(".lvl").trim_end_matches(".tscn")) };
             let out = args.get("out").and_then(|v| v.as_str()).map(|s| s.to_string()).unwrap_or(default_out);
             let inputs = match args.get("inputs").and_then(|v| v.as_str()) {
                 Some(s) => Some(ledge_core::trace::decode(s)?),
                 None => None,
             };
-            let msg = ops::render_file(&lvl, &out, scale, 3, inputs, true)?;
+            let msg = ops::render_file_sized(&lvl, &out, Some(scale), None, 3, inputs, true, g.as_ref().map(|g| &g.units), max_states(args)?)?;
             let mut content = vec![text_content(msg)];
             if out.to_ascii_lowercase().ends_with(".png") {
                 if let Ok(bytes) = std::fs::read(&out) {
@@ -353,7 +435,8 @@ fn call(name: &str, args: &Value) -> Result<(Vec<Value>, Option<Value>), String>
         "level_import" => {
             let p = args.get("path").and_then(|v| v.as_str()).ok_or("missing `path`")?;
             let lv = args.get("level").and_then(|v| v.as_str());
-            let im = ledge_import::import_path(std::path::Path::new(p), lv)?;
+            let limit = max_states(args)?;
+            let im = if gd::is_scene(p) { open_scene(p, args)?.imported } else { ledge_import::import_path(std::path::Path::new(p), lv)? };
             let mut msg = String::new();
             for n in &im.notes {
                 msg.push_str(&format!("note: {n}\n"));
@@ -362,7 +445,7 @@ fn call(name: &str, args: &Value) -> Result<(Vec<Value>, Option<Value>), String>
                 std::fs::write(o, &im.text).map_err(|e| format!("{o}: {e}"))?;
                 msg.push_str(&format!("wrote {o}\n"));
             }
-            let (mut c, js) = report_result(args.get("out").and_then(|v| v.as_str()).unwrap_or(p), &im.text);
+            let (mut c, js) = report_result(args.get("out").and_then(|v| v.as_str()).unwrap_or(p), &im.text, None, limit);
             c.insert(0, text_content(format!("{msg}{}", im.text)));
             Ok((c, Some(js)))
         }
@@ -383,7 +466,7 @@ fn handle(msg: &Value) -> Option<Value> {
                 "protocolVersion": ver,
                 "capabilities": {"tools": {"listChanged": false}},
                 "serverInfo": {"name": "ledge", "title": "Ledge 2D game engine", "version": env!("CARGO_PKG_VERSION")},
-                "instructions": "Ledge plays 2D levels headless with deterministic physics and explains why a level can't be finished. Call level_guide once to learn the text format, write a level with level_write, then fix what level_check reports until it says beatable."
+                "instructions": "Ledge plays 2D levels headless with deterministic physics and explains why a level can't be finished. Call level_guide once to learn the text format, write a level with level_write, then fix what level_check reports until it says beatable. A verdict of unknown means the search hit its limit: raise max_states before changing the level."
             }))
         }
         "ping" => Ok(json!({})),

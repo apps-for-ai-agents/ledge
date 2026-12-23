@@ -1,86 +1,27 @@
 use ledge_core::level::{Level, Mode, MoverKind, Tile, PX};
-use ledge_core::physics::{Phys, State, World};
+use ledge_core::physics::{Phys, State, World, EV_JUMP};
 
+mod bg;
+mod cv;
 mod enc;
 mod font;
+mod fx;
+mod pal;
+mod sprites;
 #[cfg(test)]
 mod tests;
+mod tiles;
+mod ui;
 
+use cv::{hash, Cv};
 pub use enc::encode_gif;
 #[cfg(feature = "png")]
 pub use enc::encode_png;
 pub use font::{draw_text, text_width};
+pub use pal::PALETTE;
+use pal::*;
 
 pub const TILE_PX: usize = 16;
-const BAR_PX: usize = 11;
-
-pub const PALETTE: [[u8; 3]; 32] = [
-    [146, 196, 228],
-    [124, 178, 220],
-    [176, 216, 236],
-    [22, 22, 34],
-    [252, 252, 246],
-    [64, 66, 86],
-    [100, 104, 128],
-    [142, 148, 170],
-    [196, 202, 216],
-    [92, 52, 40],
-    [148, 90, 54],
-    [200, 140, 84],
-    [178, 112, 20],
-    [246, 198, 52],
-    [255, 244, 170],
-    [136, 28, 48],
-    [222, 62, 62],
-    [128, 64, 168],
-    [190, 132, 222],
-    [36, 120, 64],
-    [96, 196, 96],
-    [72, 36, 104],
-    [56, 104, 206],
-    [34, 60, 130],
-    [248, 200, 160],
-    [206, 196, 160],
-    [192, 182, 146],
-    [30, 32, 46],
-    [236, 236, 228],
-    [255, 250, 210],
-    [104, 148, 184],
-    [204, 208, 220],
-];
-
-const SKY: u8 = 0;
-const SKY_HI: u8 = 1;
-const SKY_LO: u8 = 2;
-const INK: u8 = 3;
-const WHITE: u8 = 4;
-const ST_D: u8 = 5;
-const ST: u8 = 6;
-const ST_L: u8 = 7;
-const ST_LIT: u8 = 8;
-const WD_D: u8 = 9;
-const WD: u8 = 10;
-const WD_L: u8 = 11;
-const AU_D: u8 = 12;
-const AU: u8 = 13;
-const AU_L: u8 = 14;
-const RD_D: u8 = 15;
-const RD: u8 = 16;
-const PU: u8 = 17;
-const PU_L: u8 = 18;
-const GR_D: u8 = 19;
-const GR: u8 = 20;
-const PU_D: u8 = 21;
-const BL: u8 = 22;
-const BL_D: u8 = 23;
-const SKIN: u8 = 24;
-const FL_A: u8 = 25;
-const FL_B: u8 = 26;
-const BAR: u8 = 27;
-const TXT: u8 = 28;
-const TRAIL: u8 = 29;
-const TRACK: u8 = 30;
-const METAL: u8 = 31;
 
 #[derive(Clone, PartialEq, Debug)]
 pub struct Frame {
@@ -103,227 +44,105 @@ pub struct Mark {
     pub label: Option<String>,
 }
 
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum FxKind {
+    Jump,
+    Land,
+    Coin,
+    Key,
+    Door,
+    Poof,
+    Confetti,
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Fx {
+    pub kind: FxKind,
+    pub x: i32,
+    pub y: i32,
+    pub t: u32,
+}
+
 #[derive(Clone, Default, Debug)]
 pub struct Overlay {
     pub marks: Vec<Mark>,
     pub trail: Vec<(i32, i32)>,
     pub banner: Option<String>,
     pub status: Option<String>,
+    pub fx: Vec<Fx>,
+    pub motion: (i32, i32),
+    pub text_scale: i32,
 }
 
-const STAND: [&str; 14] = [
-    "...hhhh...",
-    "..hhhhhhh.",
-    "..hhffff..",
-    "..hfffKf..",
-    "..hffffff.",
-    "...ffff...",
-    "..eEEEEe..",
-    ".eEEEEEEe.",
-    ".fEEEEEEf.",
-    "..EEEEEE..",
-    "..UUUUUU..",
-    "..UU..UU..",
-    "..UU..UU..",
-    "..KK..KKK.",
-];
-
-const JUMP: [&str; 14] = [
-    "...hhhh...",
-    "..hhhhhhh.",
-    "..hhffff..",
-    "..hfffKf.f",
-    "..hffffffE",
-    "...ffff.eE",
-    "..eEEEEEE.",
-    ".eEEEEEE..",
-    "fEEEEEEE..",
-    "..EEEEEE..",
-    "..UUUUUUU.",
-    "..UU..UUUU",
-    "..UU....KK",
-    "..KK......",
-];
-
-const CLIMB: [&str; 14] = [
-    "f..hhhh...",
-    "E.hhhhhh..",
-    "E.hhhhhh..",
-    "E.hhhhhh..",
-    "Ee.hhhh..f",
-    ".eEEEEEEeE",
-    "..EEEEEE.E",
-    "..EEEEEE..",
-    "..EEEEEE..",
-    "..eEEEEe..",
-    "..UUUUUU..",
-    "..UU..UU..",
-    "..UU..UU..",
-    "..KK..KK..",
-];
-
-const TOP: [&str; 10] = [
-    "..hhhhh...",
-    ".hhhhhhh..",
-    ".hhhfffff.",
-    ".hhfffKfK.",
-    "..hffffff.",
-    "..eEEEEe..",
-    ".fEEEEEEf.",
-    "..EEEEEE..",
-    "..UU..UU..",
-    "..KK..KK..",
-];
-
-const BLOB: [&str; 12] = [
-    "....KKKK....",
-    "..KKpPPpKK..",
-    ".KpPPppppqK.",
-    "KpPppppppqqK",
-    "KpPWWppWWpqK",
-    "KppWKppWKpqK",
-    "KppWKppWKpqK",
-    "KppppppppqqK",
-    "KpppRRRRpqqK",
-    "KqpppppppqqK",
-    ".KqqqqqqqqK.",
-    "..KKKKKKKK..",
-];
-
-const FLAG: [&str; 14] = [
-    "RR........",
-    "RRRRR.....",
-    "RRRRRRRR..",
-    "RRRRRRRRRR",
-    "rrrrrrrr..",
-    "rrrrr.....",
-    "rr........",
-    "RR........",
-    "RRRRR.....",
-    "RRRRRRR...",
-    "RRRRRRRRR.",
-    "rrrrrrrrrr",
-    "rrrrr.....",
-    "rr........",
-];
-
-const COIN: [&str; 8] = [
-    "..gggg..", ".gYYyyg.", "gYyyyyyg", "gYyygyyg", "gyyygyyg", "gyyygyyg", ".gyyyyg.", "..gggg..",
-];
-
-const KEY: [&str; 6] = [
-    ".YYyy........",
-    "YYyyyg.......",
-    "Yy..yYYYYYYYY",
-    "yg..ygggggggg",
-    "yggggg...g.gg",
-    ".gggg....g.gg",
-];
-
-fn ink(c: u8) -> Option<u8> {
-    Some(match c {
-        b'K' => INK,
-        b'W' => WHITE,
-        b'h' => WD_D,
-        b'g' => AU_D,
-        b'y' => AU,
-        b'Y' => AU_L,
-        b'R' => RD,
-        b'r' => RD_D,
-        b'p' => PU,
-        b'P' => PU_L,
-        b'q' => PU_D,
-        b'e' => GR_D,
-        b'E' => GR,
-        b'U' => BL_D,
-        b'f' => SKIN,
-        _ => return None,
-    })
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct View {
+    pub x: i32,
+    pub y: i32,
+    pub w: i32,
+    pub h: i32,
 }
 
-pub(crate) fn put(f: &mut Frame, x: i32, y: i32, c: u8) {
-    if x >= 0 && y >= 0 && (x as usize) < f.w && (y as usize) < f.h {
-        f.px[y as usize * f.w + x as usize] = c;
+impl View {
+    pub fn level(lvl: &Level) -> View {
+        View { x: 0, y: 0, w: lvl.w.max(1) * 16, h: lvl.h.max(1) * 16 }
+    }
+
+    pub fn around(lvl: &Level, cx: i32, cy: i32, w: i32, h: i32) -> View {
+        let (lw, lh) = (lvl.w.max(1) * 16, lvl.h.max(1) * 16);
+        let (w, h) = (w.max(16), h.max(16));
+        let x = if lw <= w { (lw - w) / 2 } else { (cx - w / 2).clamp(0, lw - w) };
+        let y = if lh <= h { (lh - h) / 2 } else { (cy - h / 2).clamp(0, lh - h) };
+        View { x, y, w, h }
     }
 }
 
-fn fill(f: &mut Frame, x: i32, y: i32, w: i32, h: i32, c: u8) {
-    let (x0, y0) = (x.max(0), y.max(0));
-    let (x1, y1) = ((x + w).min(f.w as i32), (y + h).min(f.h as i32));
-    for yy in y0..y1 {
-        for xx in x0..x1 {
-            f.px[yy as usize * f.w + xx as usize] = c;
+const FX_LIFE: u32 = 400;
+
+pub fn events(lvl: &Level, phys: &Phys, prev: &State, cur: &State) -> Vec<Fx> {
+    let mut v = Vec::new();
+    if cur.t == prev.t {
+        return v;
+    }
+    let (x, y) = ((cur.x + phys.pw / 2).div_euclid(PX), (cur.y + phys.ph).div_euclid(PX));
+    let centre = |(tx, ty): (i32, i32)| (tx * 16 + 8, ty * 16 + 8);
+    let mut push = |kind, (x, y): (i32, i32)| v.push(Fx { kind, x, y, t: cur.t });
+    if lvl.mode == Mode::Platformer {
+        if cur.event & EV_JUMP != 0 {
+            let px = (prev.x + phys.pw / 2).div_euclid(PX);
+            push(FxKind::Jump, (px, (prev.y + phys.ph).div_euclid(PX)));
+        }
+        if cur.grounded() && !prev.grounded() && !prev.climbing() && prev.vy > phys.v0 / 3 {
+            push(FxKind::Land, (x, y));
         }
     }
-}
-
-fn outline(f: &mut Frame, x: i32, y: i32, w: i32, h: i32, c: u8) {
-    fill(f, x, y, w, 1, c);
-    fill(f, x, y + h - 1, w, 1, c);
-    fill(f, x, y, 1, h, c);
-    fill(f, x + w - 1, y, 1, h, c);
-}
-
-fn sprite(f: &mut Frame, x: i32, y: i32, rows: &[&str], flip: bool, rot: bool, re: &dyn Fn(u8) -> u8) {
-    let h = rows.len() as i32;
-    for (r, row) in rows.iter().enumerate() {
-        let w = row.len() as i32;
-        for (c, ch) in row.bytes().enumerate() {
-            if let Some(p) = ink(ch) {
-                let (r, c) = (r as i32, c as i32);
-                let (mut dx, dy, ww) = if rot { (r, w - 1 - c, h) } else { (c, r, w) };
-                if flip {
-                    dx = ww - 1 - dx;
-                }
-                put(f, x + dx, y + dy, re(p));
-            }
+    let got = cur.coins & !prev.coins;
+    for (i, &c) in lvl.coins.iter().enumerate().take(64) {
+        if got & (1u64 << i) != 0 {
+            push(FxKind::Coin, centre(c));
         }
     }
-}
-
-fn plain(f: &mut Frame, x: i32, y: i32, rows: &[&str], flip: bool) {
-    sprite(f, x, y, rows, flip, false, &|c| c);
-}
-
-fn background(f: &mut Frame, mode: Mode) {
-    let h = f.h.max(1);
-    for y in 0..f.h {
-        let b = (y * 3 / h).min(2);
-        let edge = (b + 1) * h / 3;
-        for x in 0..f.w {
-            f.px[y * f.w + x] = if mode == Mode::TopDown {
-                if (x / TILE_PX + y / TILE_PX).is_multiple_of(2) {
-                    FL_A
-                } else {
-                    FL_B
-                }
-            } else {
-                let bands = [SKY_HI, SKY, SKY_LO];
-                let d = edge.saturating_sub(y);
-                let mix = b < 2 && ((d <= 2 && (x + y) % 2 == 0) || (d > 2 && d <= 4 && (x + 2 * (y % 2)) % 4 == 0));
-                bands[if mix { b + 1 } else { b }]
-            };
+    for (i, &k) in lvl.keys.iter().enumerate().take(16) {
+        if (cur.got_keys & !prev.got_keys) & (1u16 << i) != 0 {
+            push(FxKind::Key, centre(k));
         }
     }
-}
-
-fn dots(f: &mut Frame, x0: i32, y0: i32, x1: i32, y1: i32) {
-    if y0 == y1 {
-        for x in x0..x1 {
-            if x.rem_euclid(3) == 0 {
-                put(f, x, y0, TRACK);
-            }
-        }
-    } else {
-        for y in y0..y1 {
-            if y.rem_euclid(3) == 0 {
-                put(f, x0, y, TRACK);
-            }
+    for (i, &d) in lvl.doors.iter().enumerate().take(16) {
+        if (cur.doors & !prev.doors) & (1u16 << i) != 0 {
+            push(FxKind::Door, centre(d));
         }
     }
+    let body = ((cur.x + phys.pw / 2).div_euclid(PX), (cur.y + phys.ph / 2).div_euclid(PX));
+    if cur.dead() && !prev.dead() {
+        let (lw, lh) = (lvl.w * 16, lvl.h * 16);
+        push(FxKind::Poof, (body.0.clamp(4, (lw - 4).max(4)), body.1.clamp(4, (lh - 6).max(4))));
+    }
+    if cur.won() && !prev.won() {
+        push(FxKind::Confetti, (body.0, body.1 - 4));
+    }
+    v
 }
 
-fn tracks(f: &mut Frame, lvl: &Level) {
+fn tracks(cv: &mut Cv, lvl: &Level) {
     let mut done = vec![false; lvl.chars.len()];
     for m in &lvl.movers {
         let (x0, x1) = (m.tile.0.min(m.end_tile.0), m.tile.0.max(m.end_tile.0) + m.width_tiles - 1);
@@ -340,350 +159,345 @@ fn tracks(f: &mut Frame, lvl: &Level) {
         let (bx0, by0, bx1, by1) = m.bounds();
         if m.a.1 == m.b.1 {
             let y = (by0 + m.h / 2) / PX;
-            dots(f, bx0 / PX, y, bx1 / PX, y);
+            rail(cv, bx0 / PX, y, bx1 / PX, y);
         } else {
             let x = (bx0 + m.w / 2) / PX;
-            dots(f, x, by0 / PX, x, by1 / PX);
+            rail(cv, x, by0 / PX, x, by1 / PX);
         }
     }
     for ty in 0..lvl.h {
         for tx in 0..lvl.w {
-            let (x, y) = (tx * 16, ty * 16);
             if done[lvl.idx(tx, ty)] {
                 continue;
             }
+            let (x, y) = (tx * 16, ty * 16);
             match lvl.char_at(tx, ty) {
-                b'~' => dots(f, x, y + 8, x + 16, y + 8),
-                b'|' => dots(f, x + 8, y, x + 8, y + 16),
+                b'~' => rail(cv, x, y + 8, x + 16, y + 8),
+                b'|' => rail(cv, x + 8, y, x + 8, y + 16),
                 _ => {}
             }
         }
     }
 }
 
-fn stone(f: &mut Frame, lvl: &Level, tx: i32, ty: i32) {
-    let lit = ty > 0 && lvl.tile(tx, ty - 1) != Tile::Solid;
-    let shade = ty + 1 < lvl.h && lvl.tile(tx, ty + 1) != Tile::Solid;
-    for py in 0..16 {
-        for px in 0..16 {
-            let (gx, gy) = (tx * 16 + px, ty * 16 + py);
-            let row = gy.rem_euclid(8);
-            let jx = (gx + if gy.rem_euclid(16) >= 8 { 6 } else { 0 }).rem_euclid(12);
-            let n = (gx.wrapping_mul(73) ^ gy.wrapping_mul(151)).rem_euclid(23);
-            let mut c = if row == 7 || jx == 11 {
-                ST_D
-            } else if row == 0 || jx == 0 {
-                ST_L
-            } else if n == 0 {
-                ST_D
-            } else if n == 1 {
-                ST_L
-            } else {
-                ST
-            };
-            if lit && py < 2 {
-                c = if py == 0 { ST_LIT } else { ST_L };
-            }
-            if shade && py == 15 {
-                c = ST_D;
-            }
-            put(f, gx, gy, c);
-        }
-    }
-}
-
-fn plank(f: &mut Frame, x: i32, y: i32) {
-    fill(f, x, y, 16, 1, WD_L);
-    fill(f, x, y + 1, 16, 2, WD);
-    fill(f, x, y + 3, 16, 1, WD_D);
-    put(f, x + 7, y + 1, WD_D);
-    put(f, x + 7, y + 2, WD_D);
-    for bx in [2, 13] {
-        fill(f, x + bx, y + 4, 1, 2, WD_D);
-    }
-}
-
-fn ladder(f: &mut Frame, x: i32, y: i32) {
-    for py in 0..16 {
-        for (px, c) in [(2, WD_L), (3, WD), (12, WD_L), (13, WD_D)] {
-            put(f, x + px, y + py, c);
-        }
-        let c = match py % 4 {
-            1 => WD_L,
-            2 => WD_D,
-            _ => continue,
-        };
-        fill(f, x + 4, y + py, 8, 1, c);
-    }
-}
-
-fn spikes(f: &mut Frame, x: i32, y: i32) {
-    for cx in [x + 4, x + 12] {
-        for r in 0..8 {
-            let hw = (r + 2) / 2;
-            for c in cx - hw..cx + hw {
-                let col = if c == cx - hw || c == cx + hw - 1 {
-                    ST_D
-                } else if c < cx {
-                    METAL
-                } else {
-                    ST_L
-                };
-                put(f, c, y + 6 + r, col);
+fn rail(cv: &mut Cv, x0: i32, y0: i32, x1: i32, y1: i32) {
+    if y0 == y1 {
+        cv.fill(x0, y0 - 1, x1 - x0, 1, INK2);
+        cv.fill(x0, y0, x1 - x0, 1, ST);
+        cv.fill(x0, y0 + 1, x1 - x0, 1, INK2);
+        for x in x0..x1 {
+            if x.rem_euclid(8) == 4 {
+                cv.fill(x, y0 - 2, 1, 5, INK2);
             }
         }
-        put(f, cx - 1, y + 6, WHITE);
-    }
-    fill(f, x, y + 14, 16, 1, ST_D);
-    fill(f, x, y + 15, 16, 1, ST);
-}
-
-fn door(f: &mut Frame, x: i32, y: i32, open: bool) {
-    if open {
-        fill(f, x + 1, y + 1, 14, 15, INK);
-        fill(f, x + 2, y + 2, 12, 13, BAR);
+        for x in [x0, x1 - 3] {
+            cv.fill(x, y0 - 2, 3, 5, INK2);
+            cv.fill(x + 1, y0 - 1, 1, 3, ST_L);
+        }
     } else {
-        for px in 1..15 {
-            let c = if px == 1 {
-                WD_L
-            } else if px % 4 == 0 {
-                WD_D
-            } else {
-                WD
-            };
-            fill(f, x + px, y + 1, 1, 15, c);
+        cv.fill(x0 - 1, y0, 1, y1 - y0, INK2);
+        cv.fill(x0, y0, 1, y1 - y0, ST);
+        cv.fill(x0 + 1, y0, 1, y1 - y0, INK2);
+        for y in y0..y1 {
+            if y.rem_euclid(8) == 4 {
+                cv.fill(x0 - 2, y, 5, 1, INK2);
+            }
         }
-        for by in [3, 12] {
-            fill(f, x + 1, y + by, 14, 1, ST_D);
-            put(f, x + 3, y + by, ST_LIT);
-            put(f, x + 12, y + by, ST_LIT);
+        for y in [y0, y1 - 3] {
+            cv.fill(x0 - 2, y, 5, 3, INK2);
+            cv.fill(x0 - 1, y + 1, 3, 1, ST_L);
         }
-        fill(f, x + 9, y + 6, 4, 5, AU);
-        put(f, x + 9, y + 6, AU_L);
-        put(f, x + 10, y + 7, INK);
-        put(f, x + 11, y + 7, INK);
-        fill(f, x + 10, y + 8, 2, 2, INK);
     }
-    fill(f, x, y, 16, 1, WD_D);
-    fill(f, x, y, 1, 16, WD_D);
-    fill(f, x + 15, y, 1, 16, WD_D);
 }
 
-fn goal(f: &mut Frame, x: i32, y: i32, t: u32) {
-    fill(f, x + 3, y + 2, 1, 13, METAL);
-    fill(f, x + 4, y + 2, 1, 13, ST_L);
-    fill(f, x + 3, y, 2, 2, AU);
-    put(f, x + 3, y, AU_L);
-    fill(f, x + 1, y + 14, 6, 2, ST_D);
-    fill(f, x + 2, y + 14, 4, 1, ST);
-    let rows = if (t / 15).is_multiple_of(2) { &FLAG[..7] } else { &FLAG[7..] };
-    plain(f, x + 5, y + 2, rows, false);
-}
-
-fn cell(f: &mut Frame, lvl: &Level, st: &State, tx: i32, ty: i32) {
+fn items(cv: &mut Cv, lvl: &Level, st: &State, tx: i32, ty: i32) {
     let (x, y) = (tx * 16, ty * 16);
     let i = lvl.idx(tx, ty);
-    match lvl.tile(tx, ty) {
-        Tile::Solid => stone(f, lvl, tx, ty),
-        Tile::OneWay => plank(f, x, y),
-        Tile::Ladder => ladder(f, x, y),
-        Tile::Spike => spikes(f, x, y),
-        Tile::Door => {
-            let d = lvl.cell_door[i];
-            door(f, x, y, d >= 0 && st.doors & (1 << d) != 0)
-        }
-        Tile::Empty => {}
-    }
+    let t = st.t;
+    let top = lvl.mode == Mode::TopDown;
     let c = lvl.cell_coin[i];
     if c >= 0 && st.coins & (1u64 << c) == 0 {
-        plain(f, x + 4, y + 4, &COIN, false);
+        let seed = hash(tx, ty, 5) % 3;
+        if top {
+            shadow(cv, x + 4, y + 13, 8);
+        }
+        sprites::coin(cv, x + 4, y + 3, (t / 6 + seed) as u32);
+        let g = (t + hash(tx, ty, 6) % 150) % 150;
+        if g < 10 {
+            sprites::glint(cv, x + 4, y + 4, g / 2);
+        }
     }
     let k = lvl.cell_key[i];
     if k >= 0 && st.got_keys & (1u16 << k) == 0 {
-        sprite(f, x + 2, y + 6, &KEY, false, false, &|_| ST_D);
-        plain(f, x + 1, y + 5, &KEY, false);
+        let bob = [0, 0, 1, 1, 1, 0, 0, -1][((t / 8) % 8) as usize];
+        if top {
+            shadow(cv, x + 3, y + 13, 10);
+        }
+        cv.map(x + 1, y + 5 + bob, &sprites::KEY, false);
+        let g = (t + 40) % 120;
+        if g < 10 {
+            sprites::glint(cv, x + 3, y + 6 + bob, g / 2);
+        }
     }
     if lvl.cell_goal[i] {
-        goal(f, x, y, st.t);
+        sprites::flag(cv, x, y, t, hash(tx, ty, 3) % 8);
     }
 }
 
-fn movers(f: &mut Frame, lvl: &Level, t: u32) {
+fn shadow(cv: &mut Cv, x: i32, y: i32, w: i32) {
+    for dx in 1..w - 1 {
+        cv.dark(x + dx, y);
+        cv.dark(x + dx, y + 1);
+    }
+    cv.dark(x, y);
+    cv.dark(x + w - 1, y);
+}
+
+fn movers(cv: &mut Cv, lvl: &Level, t: u32) {
     for kind in [MoverKind::Platform, MoverKind::Enemy] {
         for m in lvl.movers.iter().filter(|m| m.kind == kind) {
             let (ux, uy) = m.pos(t);
             let (x, y) = (ux.div_euclid(PX), uy.div_euclid(PX));
             if kind == MoverKind::Platform {
-                let w = (m.w / PX).max(2);
-                fill(f, x, y, w, 1, METAL);
-                fill(f, x, y + 1, w, 3, BL);
-                fill(f, x, y + 4, w, 1, BL_D);
-                fill(f, x + 1, y + 5, w - 2, 1, INK);
-                for rx in (3..w - 2).step_by(6) {
-                    put(f, x + rx, y + 2, METAL);
-                }
-                fill(f, x, y, 1, 5, BL_D);
-                fill(f, x + w - 1, y, 1, 5, BL_D);
+                let w = (m.w / PX).max(10);
+                sprites::lift(cv, x, y, w, (ux + uy).div_euclid(3 * PX));
             } else {
                 let nx = m.pos(t.saturating_add(1)).0;
                 let left = nx < ux || (nx == ux && m.pos(t.saturating_sub(1)).0 > ux);
-                let bob = (t / 12) % 2 == 1;
-                let rows: Vec<&str> = if bob {
-                    BLOB.iter().enumerate().filter(|(r, _)| *r != 3).map(|(_, s)| *s).collect()
+                if lvl.mode == Mode::TopDown {
+                    shadow(cv, x, y + 11, 12);
+                }
+                let squash = (t / 10) % 2 == 1;
+                if squash {
+                    cv.map(x - 1, y + 1, &sprites::SLIME_SQUASH, left);
                 } else {
-                    BLOB.to_vec()
-                };
-                plain(f, x, y + bob as i32, &rows, left);
+                    cv.map(x - 1, y, &sprites::SLIME, left);
+                }
             }
         }
     }
 }
 
-fn player(f: &mut Frame, lvl: &Level, st: &State, phys: &Phys) {
+fn player(cv: &mut Cv, lvl: &Level, st: &State, phys: &Phys, motion: (i32, i32)) {
+    use sprites::*;
     let (bx, by) = (st.x.div_euclid(PX), st.y.div_euclid(PX));
     let (bw, bh) = (phys.pw / PX, phys.ph / PX);
     let flip = st.face < 0;
     let top = lvl.mode == Mode::TopDown;
-    let rows: &[&str] = if top {
-        &TOP
-    } else if st.climbing() {
-        &CLIMB
-    } else if !st.grounded() && !st.dead() && st.t > 0 {
-        &JUMP
-    } else {
-        &STAND
-    };
-    let (sw, sh) = (10, rows.len() as i32);
-    let (sx, sy) = (bx + (bw - sw) / 2, by + bh - sh);
+    let sx = bx + (bw - 12) / 2;
+    let sy = by + bh - 16;
+    let t = st.t;
+    let moving = motion.0 != 0 || (top && motion.1 != 0);
+    if top {
+        shadow(cv, bx, by + bh - 1, bw);
+    }
     if st.dead() {
+        let b = compose(&[(&LEGS, 12), (&TORSO, 8), (&DEAD_HEAD, 0)]);
         let red = |c: u8| match c {
-            GR => RD,
-            GR_D | BL_D => RD_D,
+            TL => RD,
+            TL_L => RD_L,
+            TL_D => RD_D,
             other => other,
         };
-        let (hx, hy) = if top {
-            sprite(f, sx, sy, rows, flip, false, &red);
-            (sx + 5, sy - 2)
+        if top {
+            blit(cv, sx, sy, &b, flip, false, &red);
         } else {
-            sprite(f, sx - 2, by + bh - 10, rows, flip, true, &red);
-            (if flip { sx + 9 } else { sx + 1 }, by + bh - 12)
-        };
-        for (dx, dy) in [(-3, 0), (0, -2), (3, 0)] {
-            put(f, hx + dx, hy + dy, AU_L);
+            blit(cv, sx - 2, by + bh - 12, &b, flip, true, &red);
+        }
+        let s = (t / 8) % 3;
+        for k in 0..3u32 {
+            let a = (k * 3 + s) as i32 % 9;
+            let (dx, dy) = [(-4, 0), (-3, -2), (0, -3), (3, -2), (4, 0), (3, 2), (0, 3), (-3, 2), (-4, 1)][a as usize];
+            cv.put(bx + bw / 2 + dx, by + bh - 16 + dy, AU_L);
         }
         return;
     }
-    let flip = if st.climbing() { st.y.div_euclid(5 * PX) % 2 == 0 } else { flip };
-    plain(f, sx, sy, rows, flip);
     if st.won() {
-        let tw = (st.t / 6).is_multiple_of(2);
-        for (i, (dx, dy)) in [(-4, -3), (11, 0), (4, -7)].iter().enumerate() {
-            let (cx, cy) = (sx + dx, sy + dy);
-            let c = if (i % 2 == 0) == tw { AU_L } else { WHITE };
-            put(f, cx, cy, c);
-            put(f, cx - 1, cy, c);
-            put(f, cx + 1, cy, c);
-            put(f, cx, cy - 1, c);
-            put(f, cx, cy + 1, c);
+        let hop = [0, -1, -2, -2, -1, 0, 0, 0][((t / 4) % 8) as usize];
+        let b = compose(&[(&LEGS, 12), (&TORSO_UP, 8), (&HAPPY_HEAD, 0)]);
+        blit(cv, sx, sy + hop, &b, flip, false, &|c| c);
+        return;
+    }
+    let blink = (t + 30) % 170 < 6;
+    let head: &[&str] = if blink { &BLINK_HEAD } else { &HEAD };
+    let scarf_y;
+    let b = if st.climbing() {
+        let a = (st.y.div_euclid(4 * PX)) % 2 == 0;
+        let legs: &[&str] = &LEGS_CLIMB;
+        let mut b = compose(&[(legs, 12), (&TORSO_CLIMB, 8), (&HEAD_BACK, 0)]);
+        if a {
+            b.iter_mut().for_each(|r| r.reverse());
         }
+        let hand = if a { (1usize, 2usize) } else { (10, 2) };
+        b[hand.1][hand.0] = SK;
+        b[hand.1 - 1][hand.0] = INK;
+        blit(cv, sx, sy, &b, false, false, &|c| c);
+        return;
+    } else if !top && !st.grounded() && st.t > 0 {
+        scarf_y = 8;
+        if st.vy < 0 {
+            compose(&[(&LEGS_TUCK, 12), (&TORSO_UP, 8), (head, 0)])
+        } else {
+            compose(&[(&LEGS_FALL, 12), (&TORSO_UP, 7), (head, -1)])
+        }
+    } else if moving {
+        let dist = if top { st.x + st.y } else { st.x };
+        let f = (dist.div_euclid(5 * PX)).rem_euclid(4);
+        let up = (f % 2 == 1) as i32;
+        scarf_y = 8 - up;
+        let (legs, torso): (&[&str], &[&str]) = match f {
+            0 => (&LEGS_A, &TORSO_BACK),
+            1 => (&LEGS_P, &TORSO),
+            2 => (&LEGS_B, &TORSO_FWD),
+            _ => (&LEGS_P, &TORSO),
+        };
+        compose(&[(legs, 12), (torso, 8 - up), (head, -up)])
+    } else {
+        let breathe = ((t / 32) % 2) as i32;
+        scarf_y = 8 + breathe;
+        compose(&[(&LEGS, 12), (&TORSO, 8 + breathe), (head, breathe)])
+    };
+    blit(cv, sx, sy, &b, flip, false, &|c| c);
+    let dir = if flip { 1 } else { -1 };
+    let base_x = if flip { sx + 9 } else { sx + 2 };
+    let wave = ((t / 4) % 4) as i32;
+    let airborne = !top && !st.grounded();
+    let len = if moving || airborne { 4 } else { 2 };
+    for k in 0..len {
+        let (dx, dy) = if moving || airborne {
+            (dir * (k + 1), [0, 1, 1, 0][((k + wave) % 4) as usize] - (airborne && st.vy > 0) as i32 * k / 2)
+        } else {
+            (dir * (k / 2), 1 + k)
+        };
+        let c = if k == len - 1 { RD_D } else { RD };
+        cv.put(base_x + dx, sy + scarf_y + dy, c);
+        cv.put(base_x + dx, sy + scarf_y + dy + 1, if moving || airborne { RD_D } else { RD });
     }
 }
 
-fn mark(f: &mut Frame, m: &Mark) {
-    let (x, y) = (m.tile.0.clamp(-64, 1 << 20) * 16, m.tile.1.clamp(-64, 1 << 20) * 16);
-    let c = [RD, AU, GR][m.kind as usize];
-    outline(f, x - 3, y - 3, 22, 22, INK);
-    outline(f, x - 2, y - 2, 20, 20, c);
-    outline(f, x - 1, y - 1, 18, 18, c);
-    outline(f, x, y, 16, 16, INK);
-    if m.kind == MarkKind::Error {
-        fill(f, x + 12, y - 5, 9, 9, INK);
-        fill(f, x + 13, y - 4, 7, 7, c);
-        for i in 0..5 {
-            put(f, x + 14 + i, y - 3 + i, WHITE);
-            put(f, x + 18 - i, y - 3 + i, WHITE);
-        }
+pub fn text_scales(view_w: i32, forced: i32) -> (i32, i32) {
+    if forced > 0 {
+        return (forced, forced + 1);
     }
+    let bar = ((view_w + 579) / 580).clamp(1, 4);
+    let label = ((view_w + 359) / 360).clamp(1, 6);
+    (bar, label)
 }
 
-fn label(f: &mut Frame, m: &Mark) {
-    let (x, y) = (m.tile.0.clamp(-64, 1 << 20) * 16, m.tile.1.clamp(-64, 1 << 20) * 16);
-    let c = [RD, AU, GR][m.kind as usize];
-    if let Some(label) = &m.label {
-        let (fw, fh) = (f.w as i32, f.h as i32);
-        let max_chars = ((fw - 4) / 6).max(0) as usize;
-        let text: String = label.chars().take(max_chars).collect();
-        if text.is_empty() {
-            return;
+fn scene(cv: &mut Cv, lvl: &Level, st: &State, phys: &Phys, ov: &Overlay, view: View) {
+    let t = st.t;
+    let top = lvl.mode == Mode::TopDown;
+    let (tx0, ty0) = (view.x.div_euclid(16) - 1, view.y.div_euclid(16) - 1);
+    let (tx1, ty1) = ((view.x + view.w).div_euclid(16) + 1, (view.y + view.h).div_euclid(16) + 1);
+    let lh = lvl.h.max(1) * 16;
+    if top {
+        for ty in ty0..=ty1 {
+            for tx in tx0..=tx1 {
+                if !tiles::solid(lvl, tx, ty) {
+                    tiles::floor(cv, lvl, tx, ty);
+                }
+            }
         }
-        let pw = text_width(&text) as i32 + 4;
-        let mut lx = x + 20;
-        if lx + pw > fw {
-            lx = x - 4 - pw;
+        for ty in ty0..=ty1 {
+            for tx in tx0..=tx1 {
+                if !tiles::solid(lvl, tx, ty) {
+                    tiles::shadows(cv, lvl, tx, ty);
+                }
+            }
         }
-        let lx = lx.clamp(0, (fw - pw).max(0));
-        let ly = (y + 3).clamp(0, (fh - 11).max(0));
-        fill(f, lx, ly, pw, 11, BAR);
-        outline(f, lx, ly, pw, 11, c);
-        draw_text(f, lx + 2, ly + 2, &text, TXT);
+    } else {
+        bg::sky(cv, &bg::Sky { vx: view.x, vy: view.y, vw: view.w, vh: view.h, lh, t });
     }
-}
-
-fn scene(f: &mut Frame, lvl: &Level, st: &State, phys: &Phys, ov: &Overlay) {
-    background(f, lvl.mode);
-    tracks(f, lvl);
-    for ty in 0..lvl.h {
-        for tx in 0..lvl.w {
-            cell(f, lvl, st, tx, ty);
+    tracks(cv, lvl);
+    for ty in ty0..=ty1 {
+        for tx in tx0..=tx1 {
+            if tiles::solid(lvl, tx, ty) {
+                if top {
+                    tiles::wall(cv, lvl, tx, ty, t);
+                } else {
+                    tiles::earth(cv, lvl, tx, ty);
+                }
+            }
         }
     }
-    movers(f, lvl, st.t);
-    for &(x, y) in &ov.trail {
-        fill(f, x.div_euclid(PX) - 1, y.div_euclid(PX) - 1, 2, 2, TRAIL);
+    for ty in ty0.max(0)..=ty1.min(lvl.h - 1) {
+        for tx in tx0.max(0)..=tx1.min(lvl.w - 1) {
+            let (x, y) = (tx * 16, ty * 16);
+            match lvl.tile(tx, ty) {
+                Tile::OneWay => tiles::bridge(cv, lvl, tx, ty),
+                Tile::Ladder => tiles::ladder(cv, x, y),
+                Tile::Spike => tiles::spikes(cv, x, y),
+                Tile::Door => {
+                    let d = lvl.cell_door[lvl.idx(tx, ty)];
+                    tiles::door(cv, x, y, d >= 0 && st.doors & (1 << d) != 0)
+                }
+                _ => {}
+            }
+            if !top {
+                tiles::decor(cv, lvl, tx, ty + 1, t);
+            }
+        }
     }
+    for ty in ty0.max(0)..=ty1.min(lvl.h - 1) {
+        for tx in tx0.max(0)..=tx1.min(lvl.w - 1) {
+            items(cv, lvl, st, tx, ty);
+        }
+    }
+    movers(cv, lvl, t);
+    ui::trail(cv, &ov.trail.iter().map(|&(x, y)| (x.div_euclid(PX), y.div_euclid(PX))).collect::<Vec<_>>());
     for m in &ov.marks {
-        mark(f, m);
+        ui::mark(cv, m);
     }
-    player(f, lvl, st, phys);
+    player(cv, lvl, st, phys, ov.motion);
+    for f in &ov.fx {
+        if t.wrapping_sub(f.t) < FX_LIFE {
+            fx::draw(cv, f, t);
+        }
+    }
+    let (_, ls) = text_scales(view.w, ov.text_scale);
     for m in &ov.marks {
-        label(f, m);
+        ui::label(cv, m, &ov.marks, ls);
     }
-}
-
-fn bar(f: &mut Frame, y: usize, s: &str) {
-    fill(f, 0, y as i32, f.w as i32, BAR_PX as i32, BAR);
-    let n = (f.w.saturating_sub(5)) / 6;
-    let text: String = s.chars().take(n).collect();
-    draw_text(f, 3, y as i32 + 2, &text, TXT);
 }
 
 pub fn draw(lvl: &Level, st: &State, phys: &Phys, ov: &Overlay) -> Frame {
-    let lw = lvl.w.max(1) as usize * TILE_PX;
-    let lh = lvl.h.max(1) as usize * TILE_PX;
-    let top = if ov.banner.is_some() { BAR_PX } else { 0 };
-    let bot = if ov.status.is_some() { BAR_PX } else { 0 };
-    let mut f = Frame {
-        w: lw,
-        h: lh,
-        px: vec![SKY; lw * lh],
-    };
-    scene(&mut f, lvl, st, phys, ov);
-    if top + bot == 0 {
-        return f;
+    draw_view(lvl, st, phys, ov, View::level(lvl))
+}
+
+pub fn draw_view(lvl: &Level, st: &State, phys: &Phys, ov: &Overlay, view: View) -> Frame {
+    let (bs, _) = text_scales(view.w, ov.text_scale);
+    let bh = ui::bar_height(bs);
+    let top = if ov.banner.is_some() { bh } else { 0 };
+    let bot = if ov.status.is_some() { bh } else { 0 };
+    let (w, h) = (view.w.max(1), view.h.max(1));
+    let mut f = Frame { w: w as usize, h: (h + top + bot) as usize, px: vec![BAR; (w * (h + top + bot)) as usize] };
+    {
+        let mut cv = Cv { px: &mut f.px[(top * w) as usize..((top + h) * w) as usize], w, h, ox: view.x, oy: view.y };
+        scene(&mut cv, lvl, st, phys, ov, view);
     }
-    let mut out = Frame {
-        w: lw,
-        h: lh + top + bot,
-        px: vec![BAR; lw * (lh + top + bot)],
-    };
-    out.px[top * lw..(top + lh) * lw].copy_from_slice(&f.px);
+    let fh = f.h as i32;
+    let mut cv = Cv { px: &mut f.px, w, h: fh, ox: 0, oy: 0 };
     if let Some(s) = &ov.banner {
-        bar(&mut out, 0, s);
+        ui::bar(&mut cv, 0, s, bs);
     }
     if let Some(s) = &ov.status {
-        bar(&mut out, top + lh, s);
+        ui::bar(&mut cv, top + h, s, bs);
     }
-    out
+    f
+}
+
+pub fn bars_height(ov: &Overlay, view_w: i32) -> i32 {
+    let h = ui::bar_height(text_scales(view_w, ov.text_scale).0);
+    h * (ov.banner.is_some() as i32 + ov.status.is_some() as i32)
+}
+
+pub fn crop(f: &Frame, w: usize, h: usize) -> Frame {
+    let (w, h) = (w.min(f.w), h.min(f.h));
+    let mut px = Vec::with_capacity(w * h);
+    for y in 0..h {
+        px.extend_from_slice(&f.px[y * f.w..y * f.w + w]);
+    }
+    Frame { w, h, px }
 }
 
 pub fn scale(f: &Frame, k: usize) -> Frame {
@@ -706,13 +520,56 @@ pub fn scale(f: &Frame, k: usize) -> Frame {
 pub fn to_rgba(f: &Frame) -> Vec<u8> {
     let mut out = Vec::with_capacity(f.px.len() * 4);
     for &p in &f.px {
-        let [r, g, b] = PALETTE[(p & 31) as usize];
+        let [r, g, b] = PALETTE[(p & 63) as usize];
         out.extend_from_slice(&[r, g, b, 255]);
     }
     out
 }
 
+struct Cam {
+    x: i32,
+    y: i32,
+    w: i32,
+    h: i32,
+    rest: i32,
+}
+
+impl Cam {
+    fn aim(&self, lvl: &Level, st: &State, phys: &Phys) -> (i32, i32) {
+        let cx = (st.x + phys.pw / 2).div_euclid(PX) + st.face as i32 * self.w / 10;
+        let cy = self.rest - self.h / 10;
+        let v = View::around(lvl, cx, cy, self.w, self.h);
+        (v.x * 16, v.y * 16)
+    }
+
+    fn new(lvl: &Level, st: &State, phys: &Phys, w: i32, h: i32) -> Cam {
+        let mut c = Cam { x: 0, y: 0, w, h, rest: (st.y + phys.ph / 2).div_euclid(PX) };
+        let (x, y) = c.aim(lvl, st, phys);
+        c.x = x;
+        c.y = y;
+        c
+    }
+
+    fn step(&mut self, lvl: &Level, st: &State, phys: &Phys) {
+        let cy = (st.y + phys.ph / 2).div_euclid(PX);
+        if lvl.mode == Mode::TopDown || st.grounded() || st.climbing() || cy > self.rest || cy < self.rest - self.h * 3 / 10 {
+            self.rest = if cy < self.rest - self.h * 3 / 10 { cy + self.h * 3 / 10 } else { cy };
+        }
+        let (tx, ty) = self.aim(lvl, st, phys);
+        self.x += (tx - self.x) / 10;
+        self.y += (ty - self.y) / 8;
+    }
+
+    fn view(&self) -> View {
+        View { x: self.x.div_euclid(16), y: self.y.div_euclid(16), w: self.w, h: self.h }
+    }
+}
+
 pub fn render_run(lvl: &Level, inputs: &[u8], every: usize, ov: &Overlay) -> Vec<Frame> {
+    render_run_view(lvl, inputs, every, ov, None)
+}
+
+pub fn render_run_view(lvl: &Level, inputs: &[u8], every: usize, ov: &Overlay, size: Option<(i32, i32)>) -> Vec<Frame> {
     let world = World::new(lvl);
     let phys = world.phys;
     let every = every.max(1);
@@ -720,24 +577,35 @@ pub fn render_run(lvl: &Level, inputs: &[u8], every: usize, ov: &Overlay) -> Vec
     let mut st = world.spawn();
     let mut ov = ov.clone();
     ov.trail.push(centre(&st));
-    let mut frames = vec![draw(lvl, &st, &phys, &ov)];
+    let mut cam = size.map(|(w, h)| Cam::new(lvl, &st, &phys, w, h));
+    let view_of = |cam: &Option<Cam>| cam.as_ref().map_or(View::level(lvl), |c| c.view());
+    let mut frames = vec![draw_view(lvl, &st, &phys, &ov, view_of(&cam))];
     for (i, &b) in inputs.iter().enumerate() {
+        let prev = st.clone();
         world.step(&mut st, b);
+        ov.fx.extend(events(lvl, &phys, &prev, &st));
+        ov.fx.retain(|f| st.t.wrapping_sub(f.t) < FX_LIFE);
+        ov.motion = (st.x - prev.x, st.y - prev.y);
+        if let Some(c) = cam.as_mut() {
+            c.step(lvl, &st, &phys);
+        }
         let n = i + 1;
         let end = st.over() || n == inputs.len();
         if n % 3 == 0 || end {
             ov.trail.push(centre(&st));
         }
         if n % every == 0 || end {
-            frames.push(draw(lvl, &st, &phys, &ov));
+            frames.push(draw_view(lvl, &st, &phys, &ov, view_of(&cam)));
         }
         if st.over() {
             break;
         }
     }
-    let last = frames[frames.len() - 1].clone();
-    for _ in 0..60usize.div_ceil(every) {
-        frames.push(last.clone());
+    ov.motion = (0, 0);
+    for k in 1..=60usize.div_ceil(every) {
+        let mut s = st.clone();
+        s.t += (k * every) as u32;
+        frames.push(draw_view(lvl, &s, &phys, &ov, view_of(&cam)));
     }
     frames
 }

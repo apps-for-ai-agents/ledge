@@ -1,9 +1,9 @@
 #![allow(clippy::missing_safety_doc)]
 
-use ledge_core::level::{Severity, TILE};
+use ledge_core::level::{PX, TILE};
 use ledge_core::physics::{Phys, State, World};
 use ledge_core::Level;
-use ledge_render::{Mark, MarkKind, Overlay};
+use ledge_render::{Fx, Mark, MarkKind, Overlay};
 use std::cell::RefCell;
 
 struct Spot {
@@ -24,6 +24,9 @@ struct App {
     spots: Vec<Option<Spot>>,
     trail: Vec<(i32, i32)>,
     focus: i32,
+    fx: Vec<Fx>,
+    motion: (i32, i32),
+    after: u32,
     rgba: Vec<u8>,
     fw: u32,
     fh: u32,
@@ -65,6 +68,28 @@ fn trail_of(lvl: &Level, phys: Phys, inputs: &[u8]) -> Vec<(i32, i32)> {
     out
 }
 
+fn kind_of(severity: &str) -> MarkKind {
+    match severity {
+        "error" => MarkKind::Error,
+        "warning" => MarkKind::Warning,
+        _ => MarkKind::Ok,
+    }
+}
+
+fn spot_of(line: &str) -> Option<Spot> {
+    let f: Vec<&str> = line.split_whitespace().collect();
+    if f.len() < 6 {
+        return None;
+    }
+    let n = |s: &str| s.parse::<i32>().ok();
+    Some(Spot {
+        kind: kind_of(f[0]),
+        at: (n(f[1])?, n(f[2])?),
+        from: n(f[3]).zip(n(f[4])),
+        label: f[5..].join(" ").replace('_', " "),
+    })
+}
+
 unsafe fn bytes<'a>(ptr: *const u8, len: usize) -> &'a [u8] {
     if ptr.is_null() || len == 0 {
         &[]
@@ -88,6 +113,9 @@ impl App {
             spots: Vec::new(),
             trail: Vec::new(),
             focus: -1,
+            fx: Vec::new(),
+            motion: (0, 0),
+            after: 0,
             rgba: Vec::new(),
             fw: 0,
             fh: 0,
@@ -97,6 +125,9 @@ impl App {
     }
 
     fn reset(&mut self) {
+        self.fx.clear();
+        self.motion = (0, 0);
+        self.after = 0;
         self.st = World::with_phys(&self.lvl, self.phys).spawn();
         let (x, y) = self.lvl.start;
         if self.lvl.char_at(x, y) != b'@' {
@@ -162,9 +193,22 @@ pub extern "C" fn reset() {
 pub extern "C" fn step(buttons: u32) -> u32 {
     with(0, |a| {
         if a.ok {
+            let prev = a.st.clone();
             World::with_phys(&a.lvl, a.phys).step(&mut a.st, buttons as u8);
+            a.fx.extend(ledge_render::events(&a.lvl, &a.phys, &prev, &a.st));
+            let now = a.st.t;
+            a.fx.retain(|f| now.wrapping_sub(f.t) < 400);
+            a.motion = (a.st.x - prev.x, a.st.y - prev.y);
         }
         bits(&a.st)
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn idle() {
+    with((), |a| {
+        a.after = a.after.saturating_add(1);
+        a.motion = (0, 0);
     })
 }
 
@@ -198,7 +242,11 @@ pub extern "C" fn render(with_marks: u32) -> *const u8 {
                 ov.trail = a.trail.clone();
             }
         }
-        let f = ledge_render::draw(&a.lvl, &a.st, &a.phys, &ov);
+        ov.fx = a.fx.clone();
+        ov.motion = a.motion;
+        let mut st = a.st.clone();
+        st.t = st.t.saturating_add(a.after);
+        let f = ledge_render::draw(&a.lvl, &st, &a.phys, &ov);
         a.fw = f.w as u32;
         a.fh = f.h as u32;
         a.rgba = ledge_render::to_rgba(&f);
@@ -231,11 +279,7 @@ pub extern "C" fn check() -> u32 {
             .iter()
             .map(|d| {
                 d.at.map(|at| Spot {
-                    kind: match d.severity {
-                        Severity::Error => MarkKind::Error,
-                        Severity::Warning => MarkKind::Warning,
-                        Severity::Info => MarkKind::Ok,
-                    },
+                    kind: kind_of(d.severity.name()),
                     at,
                     from: d.from,
                     label: d.code.replace('_', " "),
@@ -280,4 +324,36 @@ pub unsafe extern "C" fn inputs(ptr: *const u8, len: usize) -> i32 {
 #[no_mangle]
 pub extern "C" fn inputs_ptr() -> *const u8 {
     with(std::ptr::null(), |a| a.inputs.as_ptr())
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn adopt(sol: *const u8, sol_len: usize, spots: *const u8, spots_len: usize) {
+    let sol = bytes(sol, sol_len).to_vec();
+    let text = String::from_utf8_lossy(bytes(spots, spots_len)).into_owned();
+    with((), |a| {
+        a.spots = text.lines().map(spot_of).collect();
+        a.solution = sol;
+        a.focus = -1;
+        a.retrail();
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn player_x() -> i32 {
+    with(0, |a| (a.st.x + a.phys.pw / 2).div_euclid(PX))
+}
+
+#[no_mangle]
+pub extern "C" fn player_y() -> i32 {
+    with(0, |a| (a.st.y + a.phys.ph / 2).div_euclid(PX))
+}
+
+#[no_mangle]
+pub extern "C" fn level_w() -> u32 {
+    with(0, |a| a.lvl.w.max(0) as u32)
+}
+
+#[no_mangle]
+pub extern "C" fn level_h() -> u32 {
+    with(0, |a| a.lvl.h.max(0) as u32)
 }

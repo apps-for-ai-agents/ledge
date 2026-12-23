@@ -39,6 +39,7 @@ pub struct Report {
     pub h: i32,
     pub parsed: bool,
     pub beatable: bool,
+    pub capped: bool,
     pub frames: u32,
     pub coins_total: usize,
     pub coins_got: usize,
@@ -56,12 +57,28 @@ impl Report {
         self.frames as f64 / FPS as f64
     }
 
+    pub fn unknown(&self) -> bool {
+        self.parsed && self.capped && !self.beatable
+    }
+
+    pub fn verdict(&self) -> &'static str {
+        if self.beatable {
+            "beatable"
+        } else if self.unknown() {
+            "unknown"
+        } else {
+            "not_beatable"
+        }
+    }
+
     pub fn headline(&self) -> String {
         if !self.parsed {
             return "level has errors and was not played".into();
         }
         if self.beatable {
             format!("beatable in {:.1} s, {} of {} coins", self.seconds(), self.coins_got, self.coins_total)
+        } else if self.unknown() {
+            "UNKNOWN (search limit)".into()
         } else {
             "NOT beatable".into()
         }
@@ -91,7 +108,8 @@ impl Report {
     pub fn to_json(&self) -> String {
         let mut s = String::from("{");
         let _ = write!(s, "\"name\":\"{}\",\"mode\":\"{}\",\"width\":{},\"height\":{},", esc(&self.name), self.mode, self.w, self.h);
-        let _ = write!(s, "\"played\":{},\"beatable\":{},", self.parsed, self.beatable);
+        let beatable = if self.unknown() { "null".to_string() } else { self.beatable.to_string() };
+        let _ = write!(s, "\"played\":{},\"beatable\":{beatable},\"verdict\":\"{}\",\"capped\":{},", self.parsed, self.verdict(), self.capped);
         let _ = write!(s, "\"summary\":\"{}\",", esc(&self.headline()));
         if self.beatable {
             let _ = write!(s, "\"time_s\":{},\"frames\":{},", num(self.seconds(), 2), self.frames);
@@ -181,6 +199,8 @@ struct Mods<'m> {
     removed: Option<&'m [bool]>,
     enemies: u32,
     extra_keys: u8,
+    no_movers: bool,
+    restored: u32,
 }
 
 struct Ctx<'l> {
@@ -191,11 +211,13 @@ struct Ctx<'l> {
     searches: usize,
     budget: usize,
     tried_max: [bool; 2],
+    max_states: usize,
+    limit_hit: bool,
 }
 
 impl<'l> Ctx<'l> {
     fn probe(&mut self, m: Mods, start: Option<State>, ts: &[Target]) -> Option<Graph> {
-        if self.budget == 0 {
+        if self.budget == 0 || (self.limit_hit && start.is_none()) {
             return None;
         }
         self.budget -= 1;
@@ -204,16 +226,47 @@ impl<'l> Ctx<'l> {
         world.removed = m.removed;
         world.removed_enemies = m.enemies;
         world.extra_keys = m.extra_keys;
-        let sr = Searcher::new(&world);
+        if m.no_movers {
+            let lvl = self.lvl;
+            world.platforms.retain(|&i| m.restored & (1 << i) != 0 && lvl.movers[i].kind == MoverKind::Platform);
+            world.enemies.retain(|&i| m.restored & (1 << i) != 0 && lvl.movers[i].kind == MoverKind::Enemy);
+        }
+        let mut sr = Searcher::new(&world);
+        if m.no_movers && m.restored == 0 {
+            sr.zones.clear();
+        }
         let st = start.unwrap_or_else(|| world.spawn());
-        let mut opts = Opts::probe(self.horizon, want_of(ts));
+        let mut opts = Opts::probe(self.horizon, self.max_states, want_of(ts));
         if self.lvl.params.all_coins {
             opts.track_coins = all_mask(self.lvl);
         }
         let g = sr.search(st, &opts);
         self.states += g.nodes.len();
         self.searches += 1;
+        if g.capped && ts.iter().any(|&t| reached_node(&g, t).is_none()) {
+            self.limit_hit = true;
+        }
         Some(g)
+    }
+
+    fn movers_block(&mut self, t: Target) -> Option<Vec<usize>> {
+        let count = self.lvl.movers.len();
+        if count == 0 {
+            return Some(Vec::new());
+        }
+        let bare = Mods { jump: 1.0, speed: 1.0, no_movers: true, ..Default::default() };
+        let g = self.probe(bare, None, &[t])?;
+        if reached_node(&g, t).is_none() {
+            return Some(Vec::new());
+        }
+        let mut restored = 0u32;
+        for i in 0..count {
+            let g = self.probe(Mods { restored: restored | (1 << i), ..bare }, None, &[t])?;
+            if reached_node(&g, t).is_some() {
+                restored |= 1 << i;
+            }
+        }
+        Some((0..count).filter(|i| restored & (1 << i) == 0).collect())
     }
 
     fn takeoff(&self, g: &Graph, v: u32, phys: &Phys) -> (i32, i32) {
@@ -357,6 +410,20 @@ fn closest(lvl: &Level, g: &Graph, at: (i32, i32), phys: &Phys) -> Option<((i32,
 
 struct Explain {
     diags: Vec<Diag>,
+}
+
+fn not_reached(t: Target, what: &str, at: (i32, i32), max_states: usize) -> Diag {
+    let mut d = Diag::new(
+        Severity::Warning,
+        if t == Target::Goal { "goal_not_reached" } else { "not_reached" },
+        Some(at),
+        format!(
+            "{what} at ({},{}) not reached before the search limit ({max_states} states); this is not proof that it is unreachable",
+            at.0, at.1
+        ),
+    );
+    d.fix = Some("raise the limit: `--max-states N` on the command line, `max_states` in the MCP tools".into());
+    d
 }
 
 fn explain_unreachable(ctx: &mut Ctx, base_graph: &Graph, ts: &[Target], beatable: bool, phys: &Phys) -> Explain {
@@ -571,10 +638,49 @@ fn explain_unreachable(ctx: &mut Ctx, base_graph: &Graph, ts: &[Target], beatabl
         }
     }
     for i in 0..ts.len() {
+        let mut walled = false;
+        if msgs[i].is_empty() && lvl.mode == Mode::TopDown {
+            let found = ctx.movers_block(ts[i]);
+            walled = found.as_ref().map_or(false, |b| b.is_empty());
+            if let Some(blockers) = found.filter(|b| !b.is_empty()) {
+                let (what, at) = target_name(lvl, ts[i]);
+                let names: Vec<String> = blockers
+                    .iter()
+                    .map(|&b| {
+                        let m = &lvl.movers[b];
+                        let kind = match m.kind {
+                            MoverKind::Enemy => "enemy patrolling",
+                            MoverKind::Platform => "platform moving",
+                        };
+                        format!("the {kind} ({},{})-({},{})", m.tile.0, m.tile.1, m.end_tile.0, m.end_tile.1)
+                    })
+                    .collect();
+                let enemy = blockers.iter().any(|&b| lvl.movers[b].kind == MoverKind::Enemy);
+                let code = match (enemy, ts[i] == Target::Goal) {
+                    (true, true) => "goal_blocked_by_enemy",
+                    (true, false) => "blocked_by_enemy",
+                    (false, true) => "goal_unreachable",
+                    (false, false) => "unreachable",
+                };
+                let verb = if names.len() > 1 { "together block" } else { "blocks" };
+                let mut d = Diag::new(
+                    Severity::Error,
+                    code,
+                    Some(lvl.movers[blockers[0]].tile),
+                    format!("{} {verb} the only path to the {what} at ({},{})", names.join(" and "), at.0, at.1),
+                );
+                d.fix = Some("shorten its patrol, slow it down, or leave a gap the player can wait in".into());
+                msgs[i].push(d);
+            }
+        }
+        if ctx.limit_hit {
+            let (what, at) = target_name(lvl, ts[i]);
+            msgs[i] = vec![not_reached(ts[i], &what, at, ctx.max_states)];
+        }
         if msgs[i].is_empty() {
             let (what, at) = target_name(lvl, ts[i]);
             let near = closest(lvl, base_graph, at, phys);
-            let mut m = if lvl.mode == Mode::TopDown {
+            let mut m = if walled {
                 format!("unreachable: {what} at ({},{}) is walled off", at.0, at.1)
             } else if ctx.tried_max == [true, true] {
                 format!("unreachable: {what} at ({},{}) stays out of reach even with a 3x higher jump or a 3x faster run", at.0, at.1)
@@ -605,12 +711,23 @@ fn explain_unreachable(ctx: &mut Ctx, base_graph: &Graph, ts: &[Target], beatabl
             _ => 4,
         };
         msgs[i].sort_by_key(|d| rank(d.code));
+    }
+    for i in 0..ts.len() {
+        if ctx.limit_hit && msgs[i].first().map_or(false, |d| d.severity == Severity::Error) {
+            let at = target_name(lvl, ts[i]);
+            msgs[i] = vec![not_reached(ts[i], &at.0, at.1, ctx.max_states)];
+        }
         out.diags.extend(msgs[i].drain(..));
     }
     out
 }
 
 pub fn check(lvl: &Level) -> Report {
+    check_with(lvl, DEFAULT_MAX_STATES)
+}
+
+pub fn check_with(lvl: &Level, max_states: usize) -> Report {
+    let max_states = max_states.max(1);
     let mut r = Report {
         name: lvl.name.clone(),
         mode: lvl.mode.name(),
@@ -644,21 +761,26 @@ pub fn check(lvl: &Level) -> Report {
         searches: 0,
         budget: 90,
         tried_max: [false; 2],
+        max_states,
+        limit_hit: false,
     };
     let sr = Searcher::new(&world);
-    let mut opts = Opts::full(horizon);
+    let mut opts = Opts::full(horizon, max_states);
     if lvl.params.all_coins {
         opts.track_coins = all_mask(lvl);
     }
-    let g = sr.search(world.spawn(), &opts);
+    let mut g = sr.search(world.spawn(), &opts);
     ctx.states += g.nodes.len();
     ctx.searches += 1;
+    ctx.limit_hit = g.capped;
     if g.capped {
         r.diags.push(Diag::new(
             Severity::Warning,
             "search_capped",
             None,
-            format!("search stopped at {} states; results may be incomplete (make the level smaller)", g.nodes.len()),
+            format!(
+                "search stopped at the limit of {max_states} states; results may be incomplete (raise it with `--max-states N` or the MCP argument `max_states`)"
+            ),
         ));
     }
     let n = g.nodes.len();
@@ -682,12 +804,17 @@ pub fn check(lvl: &Level) -> Report {
         }
     }
 
-    if g.won.is_empty() {
+    if g.won.is_empty() && lvl.mode == Mode::Platformer && !g.capped && ctx.stand.is_empty() && g.fall_deaths > 0 {
+        let mut d = Diag::new(Severity::Error, "no_floor", Some(lvl.start), "there is no floor: the player falls out of the map".into());
+        d.fix = Some("add solid tiles `#` under the player start".into());
+        r.diags.push(d);
+    } else if g.won.is_empty() {
+        g.edges = Vec::new();
         let mut ts = vec![Target::Goal];
         ts.extend(unreachable.iter().copied());
         let ex = explain_unreachable(&mut ctx, &g, &ts, false, &phys);
         r.diags.extend(ex.diags);
-        if lvl.params.all_coins && !lvl.coins.is_empty() && reach_coins == all_mask(lvl) {
+        if !ctx.limit_hit && lvl.params.all_coins && !lvl.coins.is_empty() && reach_coins == all_mask(lvl) {
             r.diags.push(Diag::new(
                 Severity::Error,
                 "coins_required",
@@ -709,11 +836,11 @@ pub fn check(lvl: &Level) -> Report {
             if let Some(t) = coin_route(&mut ctx, &sr, &world, target) {
                 trace = t;
             } else {
-                let mut ob = Opts::full(horizon);
+                let mut ob = Opts::full(horizon, max_states);
                 ob.edges = false;
                 ob.track_coins = target;
                 ob.win_mask = Some(target);
-                ob.max_nodes = 1_500_000;
+                ob.max_nodes = max_states / 5 * 3;
                 let gb = sr.search(world.spawn(), &ob);
                 ctx.states += gb.nodes.len();
                 ctx.searches += 1;
@@ -745,7 +872,7 @@ pub fn check(lvl: &Level) -> Report {
         let mut coin_conflict = Vec::new();
         for i in 0..lvl.coins.len() {
             let bit = 1u64 << i;
-            if end.coins & bit != 0 || reach_coins & bit == 0 {
+            if g.capped || end.coins & bit != 0 || reach_coins & bit == 0 {
                 continue;
             }
             if win_coins & bit == 0 {
@@ -792,14 +919,18 @@ pub fn check(lvl: &Level) -> Report {
                 Severity::Warning,
                 "coins_skipped",
                 None,
-                format!("goal reachable, but only by skipping {} of {} coins", skipped, lvl.coins.len()),
+                if g.capped {
+                    format!("the route found skips {} of {} coins", skipped, lvl.coins.len())
+                } else {
+                    format!("goal reachable, but only by skipping {} of {} coins", skipped, lvl.coins.len())
+                },
             );
             d.needs = Some(lvl.coins.len() as f64);
             d.max = Some(r.coins_got as f64);
             r.diags.insert(0, d);
         }
         for i in 0..lvl.doors.len() {
-            if opened_doors & (1 << i) == 0 {
+            if !g.capped && opened_doors & (1 << i) == 0 {
                 let at = lvl.doors[i];
                 r.diags.push(Diag::new(
                     Severity::Warning,
@@ -813,6 +944,7 @@ pub fn check(lvl: &Level) -> Report {
     if r.beatable {
         r.diags.insert(0, Diag::new(Severity::Info, "beatable", None, r.headline()));
     }
+    r.capped = ctx.limit_hit;
     r.states = ctx.states;
     r.searches = ctx.searches;
     r
@@ -903,7 +1035,7 @@ fn coin_route_with(ctx: &mut Ctx, sr: &Searcher, world: &World, target: u64, car
             return None;
         }
         ctx.budget -= 2;
-        let mut o = Opts::probe(ctx.horizon, Want::default());
+        let mut o = Opts::probe(ctx.horizon, ctx.max_states, Want::default());
         o.stop_any_coin = aim;
         let g = sr.search(cur, &o);
         ctx.states += g.nodes.len();
@@ -925,7 +1057,7 @@ fn coin_route_with(ctx: &mut Ctx, sr: &Searcher, world: &World, target: u64, car
         }
         let rest = left & !st.coins;
         let ok = !careful || {
-            let chk = Opts::probe(ctx.horizon, Want { goal: true, coins: rest, keys: 0 });
+            let chk = Opts::probe(ctx.horizon, ctx.max_states, Want { goal: true, coins: rest, keys: 0 });
             let gc = sr.search(st, &chk);
             ctx.states += gc.nodes.len();
             ctx.searches += 1;
@@ -944,7 +1076,7 @@ fn coin_route_with(ctx: &mut Ctx, sr: &Searcher, world: &World, target: u64, car
         return None;
     }
     ctx.budget -= 1;
-    let mut fin = Opts::probe(ctx.horizon, Want::default());
+    let mut fin = Opts::probe(ctx.horizon, ctx.max_states, Want::default());
     fin.stop_on_win = true;
     let g = sr.search(cur, &fin);
     ctx.states += g.nodes.len();
@@ -1040,7 +1172,7 @@ fn softlocks(ctx: &mut Ctx, g: &Graph, can_win: &[bool], r: &mut Report, world: 
         let sb = g.nodes[b as usize].st;
         let sa = g.nodes[a as usize].st;
         let Some(vg) = ctx.probe(Mods { jump: 1.0, speed: 1.0, ..Default::default() }, Some(sb), &[Target::Goal]) else { break };
-        if vg.goal_first.is_some() || vg.horizon_hit && sb.t + 60 >= horizon {
+        if vg.capped || vg.goal_first.is_some() || vg.horizon_hit && sb.t + 60 >= horizon {
             continue;
         }
         let _ = sa.got_keys;

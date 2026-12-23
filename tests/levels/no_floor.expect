@@ -1,0 +1,5 @@
+no_floor.lvl: 10x3 platformer, jump 3.0 tiles, gap 5.8 tiles, run 6.0 tiles/s
+  error   there is no floor: the player falls out of the map
+          fix: add solid tiles `#` under the player start
+  result  NOT beatable
+  search  78 states in 1 searches

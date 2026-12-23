@@ -990,6 +990,7 @@ fn place_obj(c: &mut Canvas, map: &Map, f: &Flat, o: &Obj, ch: u8, org: (i32, i3
                             from,
                             to,
                             width: 1,
+                            speed: None,
                         });
                         return Ok(format!(", moves along its polyline{}", if moved { " (starting at one end)" } else { "" }));
                     }

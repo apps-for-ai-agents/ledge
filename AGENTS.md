@@ -69,6 +69,8 @@ track slide along their empty row. A grid mover starts at its own tile, moving r
 | `cycle` | auto | seconds for one back-and-forth of the slowest mover |
 | `time` | `120` | time limit in seconds; also the search horizon |
 | `coins` | `optional` | `all` means the goal only counts once every coin is taken |
+| `jump_buffer` | `6` | frames a jump press is remembered before landing (1 = only on its frame) |
+| `variable_jump` | `yes` | `no`: releasing jump does not cut the jump, every jump rises fully |
 
 Optional section after the map, for movers with explicit paths:
 
@@ -98,12 +100,55 @@ reachable, so `needs 3.8` means: with `jump: 3.8` it works, with 3.0 it does not
 | `goal_blocked_by_ceiling` | the jump bumps into this ceiling | raise the ceiling |
 | `goal_behind_locked_door` | no reachable key opens the door first | place a `k` before the door |
 | `softlock` | the player can get stuck alive with no way to the goal | add a ladder, step or lower ledge |
+| `goal_not_reached`, `not_reached` | the search hit its limit first; not proof of anything | raise `max_states` |
+| `no_floor` | the player falls out of the map at once | add solid tiles under the start |
 | `coins_skipped` | the goal is reachable but not with every coin | see the coin lines under it |
 | `door_never_opens` | no key is left when the player gets there | add a key or remove the door |
 
-`--json` gives the same report as JSON: `beatable`, `time_s`, `coins`, `diagnostics[]` with
-`severity`, `code`, `at`, `from`, `needs`, `max`, `fix`, `message`, and `solution`.
-Exit code: 0 clean and beatable, 1 problems found, 2 the file could not be used.
+`--json` gives the same report as JSON: `beatable`, `verdict`, `capped`, `time_s`, `coins`,
+`diagnostics[]` with `severity`, `code`, `at`, `from`, `needs`, `max`, `fix`, `message`, and
+`solution`.
+Exit code: 0 clean and beatable, 1 problems found, 2 the file could not be used, 3 unknown.
+
+## Unknown: the search hit its limit
+
+Each search visits at most `max_states` states (default 12,000,000; the peak measured at the
+default is about 3 GB of memory). When a search stops there without an answer, the result is
+`UNKNOWN (search limit)`, the JSON has `"beatable": null, "verdict": "unknown", "capped": true`
+and the exit code is 3. Nothing has been proven: do not change the level on that basis. Raise
+the limit (`--max-states 30000000` on the command line, the `max_states` argument of the MCP
+tools; memory grows with it) or make the level smaller. Patrolling enemies and moving
+platforms are what usually make a level large for the search.
+
+`verdict` is `beatable`, `not_beatable` or `unknown`. A level can be `beatable` with
+`capped: true`: the winning run is real, but anything listed as not reached may be reachable.
+
+## Godot scenes
+
+Every command and MCP tool that takes a level also takes a Godot 4 scene (`.tscn`). Ledge reads
+the TileMapLayer, the TileSet collision, the player script (JUMP_VELOCITY, SPEED, double jump,
+coyote time, jump buffer, jump cut), the project gravity and the instanced scenes, and answers
+in the scene's own terms:
+
+```
+$ ledge check demo/godot/sky-climb/level.tscn
+demo/godot/sky-climb/level.tscn: 30x14 platformer, jump 2.4 tiles, gap 8.4 tiles, run 9.4 tiles/s
+  godot   1 cell = 32x32 px of `Ground`, Ledge (0,0) = Godot cell (0,0); JUMP_VELOCITY -400 rises 85 px, SPEED 300 px/s
+  error   unreachable: goal at (26,3) needs a 2.8-tile jump, max is 2.4 (from (19,6))
+          fix: lower the goal or add a step so no jump is taller than 2.4 tiles (or set `jump: 2.8`)
+          godot: `Flag` at Godot cell (26,3), (848,112) px, jumping from (624,224) px; needs a jump rising 97.6 px; JUMP_VELOCITY -400 rises 85 px, JUMP_VELOCITY -430 would do it
+  result  NOT beatable
+```
+
+- Map coordinates in the report and in `level_read` are Ledge cells; the `godot` line gives the
+  offset to Godot cells. One Ledge cell is one tile.
+- `level_edit` on a `.tscn` writes the change into the scene: changed cells become tiles, moved
+  objects move their nodes, the rest of the file is untouched. Changing the jump is a script
+  change: the report names the constant and the value.
+- No node named Goal, Exit, Finish or Flag: the farthest coin is used and a note says so. Pass
+  `goal` (MCP) or `--goal NODE` / `--goal x,y` to choose.
+- Read the notes: they say what was guessed and what was left out (acceleration, slopes, enemies
+  with no damage code).
 
 ## Inputs (solutions and replays)
 
@@ -126,4 +171,4 @@ ledge play level.lvl --web          # play it in the browser
   or open bottom); otherwise it is a softlock.
 - Put each key `k` where it can be reached before its door `D`, and count keys against doors.
 - Give enemies room: the player must be able to jump over or wait somewhere out of their path.
-- Run `ledge check` after every change; it takes milliseconds to a second.
+- Run `ledge check` after every change; most levels take well under a second.

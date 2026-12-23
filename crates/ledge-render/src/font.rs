@@ -1,3 +1,4 @@
+use crate::cv::Cv;
 use crate::Frame;
 
 const GLYPHS: &[(u8, [u8; 7])] = &[
@@ -72,17 +73,47 @@ pub fn text_width(s: &str) -> usize {
     (s.chars().count() * 6).saturating_sub(1)
 }
 
+pub fn text_width_at(s: &str, scale: i32) -> i32 {
+    text_width(s) as i32 * scale.max(1)
+}
+
 pub fn draw_text(f: &mut Frame, x: i32, y: i32, s: &str, color: u8) {
-    for (i, c) in s.chars().enumerate() {
-        let g = glyph(c);
-        let gx = x + i as i32 * 6;
-        if gx >= f.w as i32 {
+    let (w, h) = (f.w as i32, f.h as i32);
+    let mut cv = Cv { px: &mut f.px, w, h, ox: 0, oy: 0 };
+    text(&mut cv, x, y, s, &|_| color, 1);
+}
+
+fn on(g: &[u8; 7], c: i32, r: i32) -> bool {
+    (0..5).contains(&c) && (0..7).contains(&r) && g[r as usize] & (0x10 >> c) != 0
+}
+
+pub fn text(cv: &mut Cv, x: i32, y: i32, s: &str, color: &dyn Fn(usize) -> u8, scale: i32) {
+    let scale = scale.max(1);
+    let (k, sub) = if scale % 2 == 0 { (scale / 2, 2) } else { (scale, 1) };
+    for (i, ch) in s.chars().enumerate() {
+        let g = glyph(ch);
+        let gx = x + i as i32 * 6 * scale;
+        if gx >= cv.ox + cv.w {
             break;
         }
-        for (r, bits) in g.iter().enumerate() {
+        let c = color(i);
+        for r in 0..7 {
             for col in 0..5 {
-                if bits & (0x10 >> col) != 0 {
-                    crate::put(f, gx + col, y + r as i32, color);
+                let p = on(&g, col, r);
+                for sy in 0..sub {
+                    for sx in 0..sub {
+                        let lit = if sub == 1 {
+                            p
+                        } else {
+                            let (h, v) = (if sx == 0 { -1 } else { 1 }, if sy == 0 { -1 } else { 1 });
+                            let a = on(&g, col + h, r);
+                            let b = on(&g, col, r + v);
+                            p || (a && b && !on(&g, col - h, r) && !on(&g, col, r - v))
+                        };
+                        if lit {
+                            cv.fill(gx + (col * sub + sx) * k, y + (r * sub + sy) * k, k, k, c);
+                        }
+                    }
                 }
             }
         }

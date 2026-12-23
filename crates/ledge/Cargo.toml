@@ -3,7 +3,7 @@ name = "ledge"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "A 1 MB 2D game engine that plays your level headless and tells the agent why nobody can finish it."
+description = "Godot for AI agents: plays a Godot scene or a Ledge level headless and tells the agent why nobody can finish it."
 
 [[bin]]
 name = "ledge"

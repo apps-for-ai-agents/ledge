@@ -1,0 +1,84 @@
+{
+ "fps": 30,
+ "payoff_s": 2.0,
+ "term_font": 40,
+ "detail_px": 44,
+ "shots": [
+  {
+   "name": "prompt",
+   "from": "typing",
+   "to": "submitted",
+   "dur": 1.2,
+   "cam": "input"
+  },
+  {
+   "name": "work",
+   "from": "submitted",
+   "to": {
+    "text": "\"summary\": \"NOT beatable\"",
+    "below": "level_check \\(MCP\\)"
+   },
+   "dur": 0.8,
+   "cam": "full"
+  },
+  {
+   "name": "check result",
+   "at": {
+    "text": "\"summary\": \"NOT beatable\"",
+    "below": "level_check \\(MCP\\)"
+   },
+   "dur": 2.0,
+   "cam": {
+    "zoom": "`Flag` at Godot cell",
+    "below": "level_check \\(MCP\\)",
+    "cols": 66,
+    "above": 2.5,
+    "x0": 2
+   }
+  },
+  {
+   "name": "edit",
+   "from": {
+    "text": "\"summary\": \"NOT beatable\"",
+    "below": "level_check \\(MCP\\)"
+   },
+   "to": {
+    "text": "\"summary\": \"beatable in",
+    "below": "level_edit \\(MCP\\)"
+   },
+   "dur": 0.8,
+   "cam": "full"
+  },
+  {
+   "name": "edit result",
+   "at": {
+    "text": "\"summary\": \"beatable in",
+    "below": "level_edit \\(MCP\\)"
+   },
+   "dur": 1.3,
+   "cam": {
+    "zoom": "\"summary\": \"beatable in",
+    "below": "level_edit \\(MCP\\)",
+    "cols": 52,
+    "above": 5
+   }
+  },
+  {
+   "name": "answer",
+   "from": {
+    "text": "\"summary\": \"beatable in",
+    "below": "level_edit \\(MCP\\)"
+   },
+   "to": "done",
+   "dur": 0.5,
+   "cam": "full"
+  },
+  {
+   "name": "answer hold",
+   "at": "done",
+   "dur": 1.2,
+   "cam": "full"
+  }
+ ],
+ "end_hold_s": 1.2
+}

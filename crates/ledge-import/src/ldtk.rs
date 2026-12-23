@@ -534,6 +534,7 @@ fn entities(c: &mut Canvas, li: &Value, l: &Lay, edefs: &HashMap<i64, &Value>) {
                                     from,
                                     to,
                                     width,
+                                    speed: None,
                                 });
                                 format!(", moves along its `{fname}` field{}", if moved { " (starting at one end)" } else { "" })
                             }

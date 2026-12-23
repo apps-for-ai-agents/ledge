@@ -1,3 +1,4 @@
+use crate::pal::CLEAR;
 use crate::{Frame, PALETTE};
 
 #[cfg(any(feature = "png", test))]
@@ -44,7 +45,7 @@ pub fn encode_png(f: &Frame) -> Vec<u8> {
     out
 }
 
-const MIN_BITS: u32 = 5;
+const MIN_BITS: u32 = 6;
 
 struct Bits {
     out: Vec<u8>,
@@ -77,9 +78,9 @@ fn lzw(o: &mut Vec<u8>, px: &[u8]) {
     let mut next = eoi + 1;
     b.put(clear, size);
     if let Some((&first, rest)) = px.split_first() {
-        let mut cur = (first & 31) as u16;
+        let mut cur = (first & 63) as u16;
         for &p in rest {
-            let k = (p & 31) as u16;
+            let k = (p & 63) as u16;
             let slot = ((cur as usize) << MIN_BITS) | k as usize;
             if dict[slot] != 0 {
                 cur = dict[slot];
@@ -147,7 +148,7 @@ pub fn encode_gif(frames: &[Frame], delay_cs: u16) -> Vec<u8> {
     let mut o = b"GIF89a".to_vec();
     le16(&mut o, sw);
     le16(&mut o, sh);
-    o.extend_from_slice(&[0xF4, 0, 0]);
+    o.extend_from_slice(&[0xF5, 0, 0]);
     o.extend_from_slice(PALETTE.as_flattened());
     o.extend_from_slice(b"\x21\xFF\x0BNETSCAPE2.0\x03\x01\x00\x00\x00");
     let mut prev: Option<&Frame> = None;
@@ -158,9 +159,10 @@ pub fn encode_gif(frames: &[Frame], delay_cs: u16) -> Vec<u8> {
         };
         let (x1, y1) = (x1.clamp(1, sw), y1.clamp(1, sh));
         let (x0, y0) = (x0.min(x1 - 1), y0.min(y1 - 1));
-        o.extend_from_slice(&[0x21, 0xF9, 4, 4]);
+        let delta = prev.filter(|p| p.w == f.w && p.h == f.h);
+        o.extend_from_slice(&[0x21, 0xF9, 4, if delta.is_some() { 5 } else { 4 }]);
         o.extend_from_slice(&delay_cs.to_le_bytes());
-        o.extend_from_slice(&[0, 0, 0x2C]);
+        o.extend_from_slice(&[CLEAR, 0, 0x2C]);
         for v in [x0, y0, x1 - x0, y1 - y0] {
             le16(&mut o, v);
         }
@@ -168,7 +170,9 @@ pub fn encode_gif(frames: &[Frame], delay_cs: u16) -> Vec<u8> {
         let mut px = Vec::with_capacity((x1 - x0) * (y1 - y0));
         for y in y0..y1 {
             for x in x0..x1 {
-                px.push(if x < f.w && y < f.h { f.px[y * f.w + x] } else { 0 });
+                let p = if x < f.w && y < f.h { f.px[y * f.w + x] } else { 0 };
+                let same = delta.is_some_and(|d| x < d.w && y < d.h && d.px[y * d.w + x] == p);
+                px.push(if same { CLEAR } else { p });
             }
         }
         lzw(&mut o, &px);

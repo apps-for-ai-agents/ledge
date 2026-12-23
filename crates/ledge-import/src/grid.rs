@@ -9,6 +9,7 @@ pub(crate) struct Line {
     pub from: (i32, i32),
     pub to: (i32, i32),
     pub width: i32,
+    pub speed: Option<f64>,
 }
 
 type Clash = (u8, u8, usize, Vec<(i32, i32)>);
@@ -228,6 +229,12 @@ impl Canvas {
         true
     }
 
+    pub fn force(&mut self, x: i32, y: i32, c: u8) {
+        if x >= 0 && y >= 0 && x < self.w && y < self.h {
+            self.cells[(y * self.w + x) as usize] = c;
+        }
+    }
+
     pub fn fill(&mut self, xs: (i32, i32), ys: (i32, i32), c: u8) -> usize {
         let (x0, x1) = (xs.0.max(0), xs.1.min(self.w));
         let (y0, y1) = (ys.0.max(0), ys.1.min(self.h));
@@ -432,12 +439,16 @@ impl Canvas {
             s.push_str("\nentities:\n");
             for l in &self.lines {
                 if l.enemy {
-                    s.push_str(&format!("enemy {},{} to {},{}\n", l.from.0, l.from.1, l.to.0, l.to.1));
+                    s.push_str(&format!("enemy {},{} to {},{}", l.from.0, l.from.1, l.to.0, l.to.1));
                 } else if l.width > 1 {
-                    s.push_str(&format!("platform {},{} to {},{} width {}\n", l.from.0, l.from.1, l.to.0, l.to.1, l.width));
+                    s.push_str(&format!("platform {},{} to {},{} width {}", l.from.0, l.from.1, l.to.0, l.to.1, l.width));
                 } else {
-                    s.push_str(&format!("platform {},{} to {},{}\n", l.from.0, l.from.1, l.to.0, l.to.1));
+                    s.push_str(&format!("platform {},{} to {},{}", l.from.0, l.from.1, l.to.0, l.to.1));
                 }
+                if let Some(sp) = l.speed {
+                    s.push_str(&format!(" speed {}", fmt_num(sp)));
+                }
+                s.push('\n');
             }
         }
         s

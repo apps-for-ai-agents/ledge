@@ -5,7 +5,8 @@ pub mod physics;
 pub mod solve;
 pub mod trace;
 
-pub use check::{check, Diag, Report};
+pub use check::{check, check_with, Diag, Report};
+pub use solve::DEFAULT_MAX_STATES;
 pub use level::{Level, Mode, Tile, TILE};
 pub use physics::{State, World};
 
