@@ -1,0 +1,23 @@
+<div class="tabs" role="tablist" aria-label="Operating system">
+<button role="tab" id="t-mac-arm" aria-controls="p-mac-arm" aria-selected="true" data-os="mac-arm">macOS, Apple silicon</button>
+<button role="tab" id="t-mac-intel" aria-controls="p-mac-intel" aria-selected="false" tabindex="-1" data-os="mac-intel">macOS, Intel</button>
+<button role="tab" id="t-linux" aria-controls="p-linux" aria-selected="false" tabindex="-1" data-os="linux">Linux</button>
+<button role="tab" id="t-windows" aria-controls="p-windows" aria-selected="false" tabindex="-1" data-os="windows">Windows</button>
+<button role="tab" id="t-source" aria-controls="p-source" aria-selected="false" tabindex="-1" data-os="source">From source</button>
+</div>
+<div class="tabpanel" role="tabpanel" id="p-mac-arm" aria-labelledby="t-mac-arm">
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>curl -L https://github.com/mikamika06/ledge/releases/latest/download/ledge-macos-arm64.tar.gz | tar xz &amp;&amp; sudo install ledge-macos-arm64/ledge /usr/local/bin/</code></pre></div>
+</div>
+<div class="tabpanel" role="tabpanel" id="p-mac-intel" aria-labelledby="t-mac-intel" hidden>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>curl -L https://github.com/mikamika06/ledge/releases/latest/download/ledge-macos-x86_64.tar.gz | tar xz &amp;&amp; sudo install ledge-macos-x86_64/ledge /usr/local/bin/</code></pre></div>
+</div>
+<div class="tabpanel" role="tabpanel" id="p-linux" aria-labelledby="t-linux" hidden>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>curl -L https://github.com/mikamika06/ledge/releases/latest/download/ledge-linux-x86_64.tar.gz | tar xz &amp;&amp; sudo install ledge-linux-x86_64/ledge /usr/local/bin/</code></pre></div>
+</div>
+<div class="tabpanel" role="tabpanel" id="p-windows" aria-labelledby="t-windows" hidden>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>Invoke-WebRequest https://github.com/mikamika06/ledge/releases/latest/download/ledge-windows-x86_64.zip -OutFile ledge.zip; Expand-Archive ledge.zip .; .\ledge-windows-x86_64\ledge.exe --version</code></pre></div>
+</div>
+<div class="tabpanel" role="tabpanel" id="p-source" aria-labelledby="t-source" hidden>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>cargo install --git https://github.com/mikamika06/ledge ledge</code></pre></div>
+<p class="small">With Rust; tested with 1.100.</p>
+</div>

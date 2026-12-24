@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>if(/[?&](l|level)=/.test(location.search))location.replace('play/'+location.search+location.hash)</script>
+<title>Ledge: Godot for AI agents, a level checker and MCP server</title>
+<meta name="description" content="Your agent can write a Godot level but cannot play it. Ledge plays the .tscn headless and says which jump is too high, in Godot pixels. One 1.2 MB binary.">
+<link rel="canonical" href="{{URL}}">
+<meta property="og:title" content="Ledge: Godot for AI agents">
+<meta property="og:description" content="Your agent can write a Godot level but can't play it. Ledge plays the .tscn headless and says which jump is too high, in Godot pixels. 1.2 MB.">
+<!--#og-->
+<!--#head-->
+<link rel="preload" href="{{R}}assets/hero/poster.png" as="image" fetchpriority="high">
+<script src="{{R}}assets/hero.js" defer></script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Ledge","description":"A 1.2 MB 2D engine and level checker for AI agents. It plays a Godot level headless and says why nobody can finish it: unreachable goals, softlocks, impossible jumps, in Godot pixels. CLI, MCP server and browser build.","applicationCategory":"DeveloperApplication","applicationSubCategory":"Game level checker and MCP server for AI agents","operatingSystem":"Linux, macOS, Windows, Web browser","softwareVersion":"0.1.0","datePublished":"2026-12-23","fileSize":"1.2 MB","downloadUrl":"https://github.com/mikamika06/ledge/releases/latest","installUrl":"https://mikamika06.github.io/ledge/install/","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isAccessibleForFree":true,"license":"https://github.com/mikamika06/ledge/blob/main/LICENSE","url":"https://mikamika06.github.io/ledge/","codeRepository":"https://github.com/mikamika06/ledge","sameAs":["https://github.com/mikamika06/ledge"],"image":"https://mikamika06.github.io/ledge/social-preview.png","screenshot":["https://raw.githubusercontent.com/mikamika06/ledge/main/docs/godot-platformer-demo.png","https://raw.githubusercontent.com/mikamika06/ledge/main/docs/side-by-side.png"],"author":{"@type":"Person","name":"mikamika06","url":"https://github.com/mikamika06"}}
+</script>
+<!--#faq-ld-->
+</head>
+<body>
+<!--#nav-->
+<main id="main">
+
+<section class="hero" data-hero="{{R}}assets/hero/">
+<div class="wrap">
+<div class="hero-copy">
+<h1><span class="h1-name">Ledge</span><span class="vh">: </span><span class="h1-tag">Godot for AI agents</span></h1>
+<p class="lead"><strong>Your AI agent can write a Godot level, but it cannot play it.</strong> Ledge plays the .tscn headless and says which jump is too high, in Godot pixels, then gives the agent the fix. It is one 1.2 MB binary with a CLI, an MCP server and a browser build; the Godot 4.8 editor is a 66 MB download.</p>
+<div class="cta">
+<a class="btn primary" href="{{R}}install/">Download Ledge</a>
+<a class="btn" href="{{R}}play/?l=sky-climb"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.6v14.8c0 .8.9 1.3 1.6.9l11.6-7.4c.6-.4.6-1.4 0-1.8L8.6 3.7C7.9 3.3 7 3.8 7 4.6z"/></svg>Play the level</a>
+</div>
+</div>
+<figure class="stage">
+<div class="win">
+<div class="win-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="win-file">demo/godot/sky-climb/level.tscn</span><span class="pill err" aria-live="off">{{hero.summary}}</span></div>
+<div class="screen">
+<img src="{{R}}assets/hero/poster.png" width="480" height="224" fetchpriority="high" alt="Sky Climb, a Godot 4 scene of 30 by 14 tiles: the player at the start, three floating platforms with coins, and the flag on a top platform the jump cannot reach">
+<canvas width="480" height="224" aria-hidden="true"></canvas>
+<span class="lbl red">needs {{hero.needs_round}} px, rises {{hero.rise}} px</span>
+<span class="lbl blue">level_edit: down one row</span>
+<span class="lbl green">beatable</span>
+</div>
+</div>
+<ol class="steps">
+<li class="on err"><b>level_check</b>{{hero.summary}}: <code>{{hero.node}}</code> needs a jump rising {{hero.needs}} px; JUMP_VELOCITY {{hero.velocity}} rises {{hero.rise}} px.</li>
+<li><b>level_edit</b>The top platform moves down one row, with <code>Flag</code> and <code>Coin4</code>.</li>
+<li><b>winning inputs</b><code>{{hero.solution}}</code>: {{hero.after}}.</li>
+</ol>
+<figcaption class="trybar"><span>This level cannot be finished. <a href="{{R}}play/?l=sky-climb">Try it</a>, then see why.</span><span>Every frame comes from Ledge&rsquo;s own physics and renderer</span></figcaption>
+</figure>
+</div>
+</section>
+
+<section class="block" id="session">
+<div class="wrap">
+<h2 data-reveal>What an agent gets back</h2>
+<p class="intro" data-reveal>Claude Code with only the ledge MCP server was told that players can&rsquo;t reach the flag. It got the reason from <code>level_check</code>, moved the top platform down one row with <code>level_edit</code>, and the scene came back beatable. The last part of the video is Godot 4.8 itself, playing Ledge&rsquo;s winning inputs on the fixed scene and reaching the flag with all 4 coins.</p>
+<div class="session" data-session>
+<div class="vid" data-reveal>
+<video muted loop playsinline preload="none" poster="{{R}}assets/media/session-poster.webp" width="1280" height="720" aria-label="Godot 4.8 shows a scene nobody can finish; Claude Code with the ledge MCP server finds the 98 px jump and fixes the scene; Godot 4.8 replays Ledge's winning inputs and reaches the flag"><source src="{{R}}assets/media/session.mp4" type="video/mp4"></video>
+</div>
+<div data-reveal style="--d:120">
+<ol class="calls">
+<li data-from="0" data-to="2"><h3>Godot 4.8 renders the scene</h3><p>The first frame is Godot&rsquo;s own screenshot of <code>level.tscn</code>, with the verdict from <code>ledge check --json</code>.</p></li>
+<li data-from="2" data-to="3.2"><h3>The prompt</h3><p>&ldquo;Players can&rsquo;t reach the flag in level.tscn. Use ledge to find out why, then fix the level, not the player&rsquo;s jump. Reply in one sentence.&rdquo;</p></li>
+<li class="err" data-from="3.2" data-to="6"><h3>level_check</h3><p><code>"summary": "NOT beatable"</code>. <code>Flag</code> needs a jump rising 97.6 px; JUMP_VELOCITY -400 rises 85 px, JUMP_VELOCITY -430 would do it.</p></li>
+<li class="ok" data-from="6" data-to="8.1"><h3>level_read, then level_edit</h3><p>The level as text with coordinates, then one edit: the top platform, <code>Flag</code> and <code>Coin4</code> move down one row. <code>"summary": "beatable in 2.5 s, 4 of 4 coins"</code>.</p></li>
+<li data-from="8.1" data-to="9.8"><h3>The answer</h3><p>&ldquo;The last climb to the flag needed a 97.6 px jump but JUMP_VELOCITY -400 only rises 85 px, so I moved the top platform (cells 24&ndash;27) down one row along with <code>Flag</code> and <code>Coin4</code>, and ledge now beats <code>level.tscn</code> in 2.5 s with all 4 coins.&rdquo;</p></li>
+<li class="ok" data-from="9.8" data-to="15"><h3>Godot 4.8 replays the inputs</h3><p>Ledge&rsquo;s winning inputs, fed to Godot 4.8, reach the flag with 4 of 4 coins.</p></li>
+</ol>
+<p class="meta">3 tool calls, 9 s. Read the <a href="https://github.com/mikamika06/ledge/blob/main/demo/hero/sky-climb/transcript.md">transcript</a> or open the <a href="https://github.com/mikamika06/ledge/tree/main/demo/godot/sky-climb">scene</a>.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="block" id="try">
+<div class="wrap">
+<h2 data-reveal>Check Godot&rsquo;s own platformer demo in 10 seconds</h2>
+<p class="intro" data-reveal>On Godot&rsquo;s own platformer demo (macOS arm64 shown; other platforms under <a href="{{R}}install/">Install</a>):</p>
+<div class="split">
+<div data-reveal>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>curl -L https://github.com/mikamika06/ledge/releases/latest/download/ledge-macos-arm64.tar.gz | tar xz
+git clone -q --depth 1 --filter=blob:none --sparse https://github.com/godotengine/godot-demo-projects
+git -C godot-demo-projects sparse-checkout set 2d/platformer
+./ledge-macos-arm64/ledge check godot-demo-projects/2d/platformer/level/level.tscn</code></pre></div>
+<div class="code"><pre class="out wait"><span>level/level.tscn: 35x24 platformer, jump 1.7 tiles, gap 3.9 tiles, run 4.7 tiles/s</span><span><span class="k-note">  godot </span>  1 cell = 64x64 px of `TileMapLayer`, Ledge (0,0) = Godot cell (-12,-11); JUMP_VELOCITY -725 rises 122.1 px (+1 air jump), WALK_SPEED 300 px/s</span><span><span class="k-note">  note  </span>  player: not in this scene; res://game_singleplayer.tscn instances it and adds `Player` at (90,636.5) px, which is used</span><span><span class="k-note">  note  </span>  enemies: enemy.gd and player.gd have no code that hurts the player (no die, damage, health, kill or scene reload), so 3 enemies are left out; Ledge's `E` kills on touch</span><span><span class="k-note">  note  </span>  goal: the scene has no goal (no node named Goal, Exit, Finish or Flag), so the coin farthest from the player, Coins/CoinsHorizontal1/Coin2 at (736,608) px, cell (23,20), is the goal; pick another with --goal NODE</span><span><span class="k-ok">  info  </span>  beatable in 10.9 s, 12 of 12 coins</span><span><span class="k-ok">  result</span>  beatable in 10.9 s, 12 of 12 coins</span><span>  checked 10270166 states in 3729 ms</span></pre></div>
+</div>
+<figure data-reveal style="--d:120">
+<div class="shot"><img src="{{R}}assets/media/godot-platformer-demo.png" width="1120" height="768" loading="lazy" decoding="async" alt="Ledge's render of Godot's 2D platformer demo with the solver's route through all 12 coins"></div>
+<figcaption>The clone took 3.9 s and the check 3.7 s on an M4 Max. <code>ledge render</code> on the same scene draws the solver&rsquo;s route through all 12 coins. Change <code>JUMP_VELOCITY</code> in <code>player/player.gd</code> or move a platform in the editor, and check again.</figcaption>
+</figure>
+</div>
+</div>
+</section>
+
+<section class="block" id="vs-godot">
+<div class="wrap">
+<h2 data-reveal>Side by side with Godot</h2>
+<p class="intro" data-reveal>One run each: the same model (Claude Code, Opus 5.5) in the same clean harness: a new empty folder, no CLAUDE.md or memory, the tools Bash, Read, Write, Edit, Glob and Grep, plus Godot 4.8 (headless) on one side and the ledge binary and MCP server on the other. <a href="https://github.com/mikamika06/ledge/tree/main/demo/side-by-side">Transcripts and outputs</a>.</p>
+<div class="race">
+<article class="task" data-reveal>
+<h3>Sky Climb<small>&ldquo;players can&rsquo;t reach the flag in level.tscn; find out why, then fix the level&rdquo;</small></h3>
+<div class="lane godot"><span class="who">Claude Code + Godot 4.8</span><div class="track"><div class="fill" style="--w:100%"></div><span class="t">153 s</span></div><p class="note">$0.18, 8 tool calls. Moved the top platform down one row; estimated the jump at 82 px and &ldquo;didn&rsquo;t run a test jump&rdquo;.</p></div>
+<div class="lane ledge"><span class="who">Claude Code + Ledge</span><div class="track"><div class="fill" style="--w:5.23%"></div><span class="t">8 s</span></div><p class="note">$0.05, 3 tool calls. The same edit, from &ldquo;needs 97.6 px, the jump rises 85 px&rdquo;, re-checked: beatable, 4 of 4 coins.</p></div>
+<div class="pair">
+<figure><img src="{{R}}assets/media/vs-godot-skyclimb.webp" width="712" height="332" loading="lazy" decoding="async" alt="The Sky Climb scene as Godot 4.8 draws it"><figcaption>Godot 4.8 side: the scene in Godot</figcaption></figure>
+<figure><img src="{{R}}assets/media/vs-ledge-skyclimb.webp" width="712" height="359" loading="lazy" decoding="async" alt="Ledge's render of Sky Climb before the fix: NOT beatable, needs 98 px, jump is 85"><figcaption>Ledge side: <code>ledge render</code> before the fix</figcaption></figure>
+</div>
+</article>
+<article class="task" data-reveal>
+<h3>A new game<small>&ldquo;Make a 2D platformer where a little explorer climbs a ruined tower &hellip; and make sure a player can actually finish it&rdquo;</small></h3>
+<div class="lane godot"><span class="who">Claude Code + Godot 4.8</span><div class="track"><div class="fill" style="--w:100%"></div><span class="t">18.4 min</span></div><p class="note">$2.33, 51 tool calls. A fuller game: 25 coins, checkpoints, a HUD, art drawn in code. It wrote its own input bot to prove the climb can be finished (25 of 25 coins).</p></div>
+<div class="lane ledge"><span class="who">Claude Code + Ledge</span><div class="track"><div class="fill" style="--w:4.98%"></div><span class="t">55 s</span></div><p class="note">$0.26, 3 tool calls. A 26x20 Ledge level with the key, door, moving platform and spike pit, proven finishable (16.6 s, 8 of 8 coins).</p></div>
+<div class="pair">
+<figure><img src="{{R}}assets/media/vs-godot-tower.webp" width="712" height="400" loading="lazy" decoding="async" alt="The ruined tower game Claude Code made with Godot 4.8: stone walls, a spike pit, coins and a HUD"><figcaption>Godot 4.8 side: the game it made</figcaption></figure>
+<figure><img src="{{R}}assets/media/vs-ledge-tower.webp" width="528" height="419" loading="lazy" decoding="async" alt="Ledge's render of the ruined tower level with the solver's route: beatable in 16.6 s, 8 of 8 coins"><figcaption>Ledge side: the level and the solver&rsquo;s route</figcaption></figure>
+</div>
+</article>
+</div>
+<p class="verdict" data-reveal>Both fixed Sky Climb scenes were then checked the same way: Ledge&rsquo;s winning inputs, replayed in Godot 4.8 headless, reach the flag with 4 of 4 coins. Godot made the richer game, and Ledge does not replace it; what Ledge adds is the answer to &ldquo;can anyone finish this, and if not, why&rdquo;, in one call.</p>
+</div>
+</section>
+
+<section class="block" id="finds">
+<div class="wrap">
+<h2 data-reveal>What it finds</h2>
+<p class="intro" data-reveal>Every number comes from re-running the solver with changed physics or a changed map until the target becomes reachable, not from a geometric guess. When the search hits its limit the verdict is <code>unknown</code> (exit code 3), never a guessed cause. <a href="{{R}}platformer-level-checker/">How the level checker works</a>.</p>
+<div class="finds" data-finds>
+<ol role="tablist" aria-label="Problems Ledge finds" aria-orientation="vertical" data-reveal>
+<li role="presentation"><button role="tab" aria-selected="true" data-img="coin_unreachable" data-cap="&lt;code&gt;ledge render tests/levels/coin_unreachable.lvl&lt;/code&gt;: the level with its marks and the solver&amp;rsquo;s route"><span class="p">Goal or item out of jump range</span><span class="m">unreachable: coin at (11,2) needs a 3.2-tile jump, max is 3.0 (from (8,6))</span></button></li>
+<li role="presentation"><button role="tab" aria-selected="false" tabindex="-1" data-img="gap_too_wide" data-cap="&lt;code&gt;ledge render tests/levels/gap_too_wide.lvl&lt;/code&gt;"><span class="p">Gap too wide</span><span class="m">unreachable: goal at (19,6) needs a 6.2-tile gap jump, max is 5.8 (from (8,6))</span></button></li>
+<li role="presentation"><button role="tab" aria-selected="false" tabindex="-1" data-img="softlock_key" data-cap="&lt;code&gt;ledge render tests/levels/softlock_key.lvl&lt;/code&gt;"><span class="p">Softlock</span><span class="m">softlock: after taking the key at (5,11) the player cannot return (dropping from (4,6) into (4,11)-(7,11) is one-way); climbing out needs a 4.8-tile jump, max is 3.0</span></button></li>
+<li role="presentation"><button role="tab" aria-selected="false" tabindex="-1" data-img="coins_skipped" data-cap="&lt;code&gt;ledge render tests/levels/coins_skipped.lvl&lt;/code&gt;"><span class="p">Coins only reachable by giving up</span><span class="m">goal reachable, but only by skipping 1 of 2 coins</span></button></li>
+<li role="presentation"><button role="tab" aria-selected="false" tabindex="-1" data-img="enemy_blocks" data-cap="&lt;code&gt;ledge render tests/levels/enemy_blocks.lvl&lt;/code&gt;"><span class="p">Spikes, enemies, ceilings, doors on the only path</span><span class="m">the enemy patrolling (5,4)-(14,4) blocks the only path to the goal at (18,4)</span></button></li>
+<li role="presentation"><button role="tab" aria-selected="false" tabindex="-1" data-img="softlock_key" data-cap="&lt;code&gt;ledge render tests/levels/softlock_key.lvl&lt;/code&gt;: the door is marked NEVER OPENS"><span class="p">A door nobody can open</span><span class="m">the door at (14,6) is never opened: no key is left when the player reaches it</span></button></li>
+</ol>
+<figure class="view" data-reveal style="--d:120">
+<div class="frame" role="tabpanel" aria-label="Ledge's render of the level">
+<img class="on" data-img="coin_unreachable" src="{{R}}assets/finds/coin_unreachable.png" width="768" height="374" loading="lazy" decoding="async" alt="Ledge's render of a level where a coin is out of jump range, marked unreachable">
+<img data-img="gap_too_wide" src="{{R}}assets/finds/gap_too_wide.png" width="704" height="310" loading="lazy" decoding="async" alt="Ledge's render of a level whose gap is too wide to jump, marked unreachable">
+<img data-img="softlock_key" src="{{R}}assets/finds/softlock_key.png" width="704" height="438" loading="lazy" decoding="async" alt="Ledge's render of a level with a key in a pit marked softlock and a door marked never opens">
+<img data-img="coins_skipped" src="{{R}}assets/finds/coins_skipped.png" width="768" height="406" loading="lazy" decoding="async" alt="Ledge's render of a level where one coin can only be taken by giving up the goal">
+<img data-img="enemy_blocks" src="{{R}}assets/finds/enemy_blocks.png" width="704" height="214" loading="lazy" decoding="async" alt="Ledge's render of a level where a patrolling enemy blocks the only path">
+</div>
+<figcaption data-cap><code>ledge render tests/levels/coin_unreachable.lvl</code>: the level with its marks and the solver&rsquo;s route</figcaption>
+</figure>
+</div>
+</div>
+</section>
+
+<section class="block" id="numbers">
+<div class="wrap">
+<h2 data-reveal>Numbers</h2>
+<p class="intro" data-reveal>How each one was measured is in <a href="https://github.com/mikamika06/ledge/blob/main/DESIGN.md">DESIGN.md</a>.</p>
+<div class="nums">
+<div class="num" data-reveal>
+<div class="big">85 px <small>against 85.07 px</small></div>
+<div><p>The jump of Godot&rsquo;s CharacterBody2D template (JUMP_VELOCITY -400, gravity 980) as Ledge computes it from the script, and as Godot 4.8 measured it headless. <code>v^2/2g</code> would give 81.6 px. <a href="{{R}}godot-jump-height/">Why the textbook formula is off</a>.</p>
+<div class="viz arc"><!--#arc--></div></div>
+</div>
+<div class="num" data-reveal>
+<div class="big">1.22 MB <small>against 66.3 MB</small></div>
+<div><p>The release binary on macOS arm64, browser build and Godot importer included. The Godot 4.8 macOS editor download is 66.3 MB.</p>
+<div class="viz sizes"><div><span>Ledge</span><i class="b l" style="--w:1.84%"></i></div><div><span>Godot 4.8 editor</span><i class="b" style="--w:100%"></i></div></div></div>
+</div>
+<div class="num" data-reveal>
+<div class="big">20 ms <small>median check</small></div>
+<div><p>Over the 24 test and demo levels on an M4 Max; 21 of them under 0.4 s, the slowest 4.4 s (a top-down level with patrols, 15 million states). Godot&rsquo;s platformer demo checks in 3.7 s.</p></div>
+</div>
+<div class="num" data-reveal>
+<div class="big">3.4&ndash;6.0 M <small>states a second</small></div>
+<div><p>3.4 to 6.0 million physics states a second searched by <code>check</code> (the 7 levels that take over 100 ms), and 59 to 89 million physics frames a second when replaying a run, on one core.</p></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="block" id="install">
+<div class="wrap">
+<h2 data-reveal>Install</h2>
+<div class="install">
+<div data-reveal>
+<p class="intro" style="margin-top:0">Ledge is one binary; the browser build and the Godot importer are compiled in. Pick your system, then add it to Claude Code or any MCP client.</p>
+<p class="small">The macOS binaries are not signed. If macOS refuses to run <code>ledge</code> after a browser download, see <a href="{{R}}install/">Install Ledge</a>.</p>
+</div>
+<div data-reveal style="--d:120">
+<div data-tabs><!--#install--></div>
+<!--#mcp-->
+</div>
+</div>
+</div>
+</section>
+
+<section class="block" id="faq">
+<div class="wrap">
+<h2 data-reveal>Questions</h2>
+<div class="faq" data-reveal>
+<details><summary>What is Ledge?</summary><div class="a"><p>Ledge is a small open-source 2D engine and level checker for AI agents. It reads Godot 4 scenes and its own text levels, plays them headless with real physics, and reports whether anyone can finish them, and if not, which jump, gap or door is the reason, with numbers.</p></div></details>
+<details><summary>Is Ledge a Godot plugin?</summary><div class="a"><p>No. Ledge is a standalone 1.2 MB program. It reads Godot 4 <code>.tscn</code> files directly and can write a fixed level back into the scene, but it does not run inside or control the Godot editor and contains no Godot code.</p></div></details>
+<details><summary>How accurate is Ledge&rsquo;s physics compared with Godot?</summary><div class="a"><p>For Godot&rsquo;s CharacterBody2D template (JUMP_VELOCITY -400, gravity 980), Ledge computes an 85 px jump and Godot 4.8 measured 85.07 px. Ledge&rsquo;s winning inputs for the Sky Climb scene, replayed in Godot 4.8, reach the flag with all 4 coins.</p></div></details>
+<details><summary>Can Ledge make a whole game?</summary><div class="a"><p>It makes and checks levels: platformer and top-down, with coins, keys, doors, enemies, spikes and moving platforms, and a browser build you can play. For a full game with menus, art and a HUD, use Godot; Ledge then checks its levels.</p></div></details>
+<details><summary>Which agents work with Ledge?</summary><div class="a"><p>Any MCP client over stdio. In Claude Code: <code>claude mcp add ledge -- ledge mcp</code>. Agents that run shell commands can use <code>ledge check level.tscn --json</code> directly.</p></div></details>
+</div>
+</div>
+</section>
+
+</main>
+<!--#footer-->
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to connect Claude Code to Godot and test your levels</title>
+<meta name="description" content="Add Ledge to Claude Code in one command and it can check any Godot 4 level headless: in a real session it found a 98 px jump and fixed the scene in 9 s.">
+<link rel="canonical" href="{{URL}}">
+<meta property="og:title" content="Connect Claude Code to Godot">
+<meta property="og:description" content="One command, and Claude Code can check any Godot 4 level. In a real session it found a 98 px jump and fixed the scene in 9 s.">
+<!--#og-->
+<!--#head-->
+<!--#crumbs:Connect Claude Code to Godot-->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"HowTo","name":"Connect Claude Code to Godot with Ledge","description":"Install Ledge, add it to Claude Code as an MCP server, and ask Claude Code to check a Godot 4 level.","step":[{"@type":"HowToStep","position":1,"name":"Install Ledge","text":"Install the ledge binary with the one-line command for Linux, macOS or Windows, or with cargo install."},{"@type":"HowToStep","position":2,"name":"Add Ledge to Claude Code","text":"Run claude mcp add ledge -- ledge mcp."},{"@type":"HowToStep","position":3,"name":"Ask about a level","text":"Players can't reach the flag in level.tscn; find out why, then fix the level."},{"@type":"HowToStep","position":4,"name":"Read the report","text":"Claude Code calls level_check, reads which jump, gap or door stops the player and by how much, edits the level with level_edit and gets the new verdict back."}]}
+</script>
+<!--#faq-ld-->
+</head>
+<body>
+<!--#nav-->
+<main id="main">
+<section class="page-hero">
+<div class="wrap">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="{{R}}">Ledge</a> / Claude Code and Godot</nav>
+<h1>Connect Claude Code to Godot</h1>
+<p class="first">Claude Code can already write GDScript and scenes, but it cannot see whether a player can finish the level. Add Ledge with one command, <code>claude mcp add ledge -- ledge mcp</code>, and Claude Code can check any Godot 4 scene headless. In a real session it learned the flag needed a 98 px jump, moved a platform, and re-checked: beatable, in 9 s.</p>
+</div>
+</section>
+<div class="wrap">
+<article class="prose">
+
+<h2 data-reveal>Set it up</h2>
+<p data-reveal>Install the binary for your system:</p>
+<div data-reveal data-tabs><!--#install--></div>
+<p data-reveal>Then add it to Claude Code:</p>
+<div class="code" data-reveal><button class="copy" type="button">Copy</button><pre><code>claude mcp add ledge -- ledge mcp</code></pre></div>
+
+<h2 data-reveal>First prompt to try</h2>
+<div class="code" data-reveal><button class="copy" type="button">Copy</button><pre><code>Players can't reach the flag in level.tscn; find out why, then fix the level.</code></pre></div>
+<p data-reveal>Claude Code calls <code>level_check</code>, reads which jump, gap or door stops the player and by how much, edits the level with <code>level_edit</code> and gets the new verdict back with the edit.</p>
+
+<h2 data-reveal>What happened in a real session</h2>
+<p data-reveal>Claude Code with only the ledge MCP server, on <a href="https://github.com/mikamika06/ledge/tree/main/demo/godot/sky-climb">a scene built from Godot&rsquo;s CharacterBody2D template</a>. The steps light up as the recording plays.</p>
+<div class="session" data-session style="grid-template-columns:1fr;margin-top:26px">
+<div class="vid" data-reveal>
+<video muted loop playsinline preload="none" poster="{{R}}assets/media/session-poster.webp" width="1280" height="720" aria-label="Godot 4.8 shows a scene nobody can finish; Claude Code with the ledge MCP server finds the 98 px jump and fixes the scene; Godot 4.8 replays Ledge's winning inputs and reaches the flag"><source src="{{R}}assets/media/session.mp4" type="video/mp4"></video>
+</div>
+<ol class="calls" data-reveal>
+<li data-from="2" data-to="3.2"><h3>The prompt</h3><p>&ldquo;Players can&rsquo;t reach the flag in level.tscn. Use ledge to find out why, then fix the level, not the player&rsquo;s jump. Reply in one sentence.&rdquo;</p></li>
+<li class="err" data-from="3.2" data-to="6"><h3>level_check</h3><p><code>"summary": "NOT beatable"</code>. <code>Flag</code> needs a jump rising 97.6 px; JUMP_VELOCITY -400 rises 85 px, JUMP_VELOCITY -430 would do it.</p></li>
+<li class="ok" data-from="6" data-to="8.1"><h3>level_read, then level_edit</h3><p>The top platform, <code>Flag</code> and <code>Coin4</code> move down one row. <code>"summary": "beatable in 2.5 s, 4 of 4 coins"</code>.</p></li>
+<li class="ok" data-from="9.8" data-to="15"><h3>Godot 4.8 replays the inputs</h3><p>Ledge&rsquo;s winning inputs, fed to Godot 4.8, reach the flag with 4 of 4 coins.</p></li>
+</ol>
+</div>
+<p data-reveal>3 tool calls, 9 s. The full <a href="https://github.com/mikamika06/ledge/blob/main/demo/hero/sky-climb/transcript.md">transcript</a> has every call and result.</p>
+
+<h2 data-reveal>Claude Code with Godot alone, and with Ledge</h2>
+<p data-reveal>One run each: the same model (Claude Code, Opus 5.5) in the same clean harness, with Godot 4.8 (headless) on one side and the ledge binary and MCP server on the other.</p>
+<div class="race" style="margin-top:22px">
+<article class="task" data-reveal>
+<h3>Sky Climb<small>&ldquo;players can&rsquo;t reach the flag in level.tscn; find out why, then fix the level&rdquo;</small></h3>
+<div class="lane godot"><span class="who">Claude Code + Godot 4.8</span><div class="track"><div class="fill" style="--w:100%"></div><span class="t">153 s</span></div><p class="note">$0.18, 8 tool calls. Moved the top platform down one row; estimated the jump at 82 px and &ldquo;didn&rsquo;t run a test jump&rdquo;.</p></div>
+<div class="lane ledge"><span class="who">Claude Code + Ledge</span><div class="track"><div class="fill" style="--w:5.23%"></div><span class="t">8 s</span></div><p class="note">$0.05, 3 tool calls. The same edit, from &ldquo;needs 97.6 px, the jump rises 85 px&rdquo;, re-checked: beatable, 4 of 4 coins.</p></div>
+</article>
+<article class="task" data-reveal>
+<h3>A new game<small>&ldquo;Make a 2D platformer where a little explorer climbs a ruined tower &hellip; and make sure a player can actually finish it&rdquo;</small></h3>
+<div class="lane godot"><span class="who">Claude Code + Godot 4.8</span><div class="track"><div class="fill" style="--w:100%"></div><span class="t">18.4 min</span></div><p class="note">$2.33, 51 tool calls. A fuller game: 25 coins, checkpoints, a HUD, art drawn in code.</p></div>
+<div class="lane ledge"><span class="who">Claude Code + Ledge</span><div class="track"><div class="fill" style="--w:4.98%"></div><span class="t">55 s</span></div><p class="note">$0.26, 3 tool calls. A 26x20 level proven finishable (16.6 s, 8 of 8 coins).</p></div>
+</article>
+</div>
+<p data-reveal>Godot made the richer game, and Ledge does not replace it. <a href="https://github.com/mikamika06/ledge/tree/main/demo/side-by-side">Transcripts and outputs</a>.</p>
+
+<h2 data-reveal>Other ways to connect Claude Code to Godot</h2>
+<p data-reveal>Editor MCP servers and skills exist for building and running the project: they open the editor, run the game and read its output. Ledge adds the playtest: a verdict on whether the level can be finished, and the number that says why not. See <a href="{{R}}godot-mcp/">the two kinds of Godot MCP server</a>.</p>
+
+<h2 data-reveal>Questions</h2>
+<div class="faq" data-reveal>
+<details><summary>Can Claude Code make a game in Godot?</summary><div class="a"><p>Yes, Claude Code can write Godot scenes and GDScript. In our side-by-side it built a fuller platformer with Godot 4.8 in 18.4 min for $2.33. What it cannot do alone is play the level; Ledge checks that a player can finish it.</p></div></details>
+<details><summary>Is Claude any good at Godot?</summary><div class="a"><p>In our Sky Climb test, Claude Code with only Godot estimated the jump at 82 px and did not run a test jump. With Ledge it got the exact numbers (needs 97.6 px, rises 85 px), made the same fix and re-checked it in 8 s for $0.05.</p></div></details>
+<details><summary>How do I connect Claude Code to Godot?</summary><div class="a"><p>Install a Godot MCP server and add it with <code>claude mcp add</code>. For level checking, install Ledge and run <code>claude mcp add ledge -- ledge mcp</code>; Claude Code then has tools such as <code>level_check</code>, <code>level_edit</code> and <code>level_solve</code> for your <code>.tscn</code> files.</p></div></details>
+<details><summary>Does it work with Claude Desktop or Cursor?</summary><div class="a"><p>Any MCP client that runs a stdio server works; use the JSON config with <code>"command": "ledge", "args": ["mcp"]</code>.</p></div></details>
+</div>
+
+<div class="more" data-reveal>
+<p>For 3D games, <a href="https://mikamika06.github.io/playset/">Playset</a> lets Claude Code write the game and has bots playtest it at three skill levels. To let an agent build in a voxel world, try <a href="https://mikamika06.github.io/voxyard/">voxyard</a>.</p>
+<p>Back to the <a href="{{R}}">Ledge home page</a>, or <a href="{{R}}install/">install Ledge</a>.</p>
+</div>
+</article>
+</div>
+</main>
+<!--#footer-->
+</body>
+</html>

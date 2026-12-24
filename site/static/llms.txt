@@ -1,0 +1,30 @@
+# Ledge
+
+> Ledge is Godot for AI agents. Your AI agent can write a Godot level, but it cannot play it. Ledge plays the .tscn headless and says which jump is too high, in Godot pixels, then gives the agent the fix. It is one 1.2 MB binary with a CLI, an MCP server and a browser build; the Godot 4.8 editor is a 66 MB download. It is not a Godot plugin, does not run or control the Godot editor and contains no Godot engine code.
+
+## Docs
+
+- [Ledge home page](https://mikamika06.github.io/ledge/): what Ledge finds, a real Claude Code session, the side by side with Godot, numbers
+- [A Godot MCP server that plays your level](https://mikamika06.github.io/ledge/godot-mcp/): the ten MCP tools and what Ledge reads from a Godot project
+- [Connect Claude Code to Godot](https://mikamika06.github.io/ledge/claude-code-godot/): setup, a first prompt, a real session
+- [Check whether a platformer level can be finished](https://mikamika06.github.io/ledge/platformer-level-checker/): diagnostics, Godot, LDtk and Tiled, the level format, the solver
+- [How high does a Godot CharacterBody2D jump?](https://mikamika06.github.io/ledge/godot-jump-height/): 85 px, not the 81.6 px of v^2/2g
+- [Install Ledge](https://mikamika06.github.io/ledge/install/): one line per OS, MCP config, commands
+- [Play in the browser](https://mikamika06.github.io/ledge/play/): a level nobody can finish, with the checker's verdict
+- [README](https://github.com/mikamika06/ledge/blob/main/README.md)
+- [AGENTS.md, the level guide for agents](https://github.com/mikamika06/ledge/blob/main/AGENTS.md)
+- [DESIGN.md](https://github.com/mikamika06/ledge/blob/main/DESIGN.md)
+
+## Install
+
+- Linux: `curl -L https://github.com/mikamika06/ledge/releases/latest/download/ledge-linux-x86_64.tar.gz | tar xz && sudo install ledge-linux-x86_64/ledge /usr/local/bin/`
+- macOS Apple silicon: `curl -L https://github.com/mikamika06/ledge/releases/latest/download/ledge-macos-arm64.tar.gz | tar xz && sudo install ledge-macos-arm64/ledge /usr/local/bin/`
+- macOS Intel: `curl -L https://github.com/mikamika06/ledge/releases/latest/download/ledge-macos-x86_64.tar.gz | tar xz && sudo install ledge-macos-x86_64/ledge /usr/local/bin/`
+- Windows (PowerShell): `Invoke-WebRequest https://github.com/mikamika06/ledge/releases/latest/download/ledge-windows-x86_64.zip -OutFile ledge.zip; Expand-Archive ledge.zip .; .\ledge-windows-x86_64\ledge.exe --version`
+- From source: `cargo install --git https://github.com/mikamika06/ledge ledge`
+- Claude Code: `claude mcp add ledge -- ledge mcp`
+
+## Optional
+
+- [Repository](https://github.com/mikamika06/ledge)
+- [Latest release](https://github.com/mikamika06/ledge/releases/latest)

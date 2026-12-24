@@ -44,7 +44,7 @@ the solver's route through all 12 coins:
 
 Change `JUMP_VELOCITY` in `player/player.gd` or move a platform in the editor, and check again.
 
-Or [try it in the browser](https://mikamika06.github.io/ledge/): it opens on a level nobody can
+Or [try it in the browser](https://mikamika06.github.io/ledge/play/): it opens on a level nobody can
 finish, with the checker's verdict on screen.
 
 ## Side by side with Godot

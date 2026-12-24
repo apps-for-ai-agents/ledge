@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install Ledge on Linux, macOS or Windows</title>
+<meta name="description" content="One line on Linux, macOS or Windows, or cargo install. The browser build is inside the binary. Then add Ledge to Claude Code in one command.">
+<link rel="canonical" href="{{URL}}">
+<meta property="og:title" content="Install Ledge">
+<meta property="og:description" content="One line on Linux, macOS or Windows, then one command to add it to Claude Code.">
+<!--#og-->
+<!--#head-->
+<!--#crumbs:Install-->
+<!--#faq-ld-->
+</head>
+<body>
+<!--#nav-->
+<main id="main">
+<section class="page-hero">
+<div class="wrap">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="{{R}}">Ledge</a> / Install</nav>
+<h1>Install Ledge</h1>
+<p class="first">Ledge is one binary; the browser build and the Godot importer are compiled in. The macOS binaries are not signed: if macOS refuses to run ledge after a browser download, clear the quarantine flag with xattr.</p>
+</div>
+</section>
+<div class="wrap">
+<article class="prose">
+<h2 id="binary" data-reveal>The binary</h2>
+<div data-reveal data-tabs><!--#install--></div>
+<p data-reveal>Check it on a scene nobody can finish, from the repository:</p>
+<div class="code" data-reveal><pre class="out wait"><span>$ ledge check demo/sky-v1.lvl</span><span>demo/sky-v1.lvl: 28x11 platformer, jump 3.0 tiles, gap 5.8 tiles, run 6.0 tiles/s</span><span><span class="k-err">  error </span>  unreachable: goal at (22,3) needs a 3.8-tile jump, max is 3.0 (from (18,7))</span><span>          fix: lower the goal or add a step so no jump is taller than 3.0 tiles (or set `jump: 3.8`)</span><span><span class="k-err">  result</span>  NOT beatable</span></pre></div>
+
+<h2 id="mcp" data-reveal>Add it to your agent</h2>
+<div data-reveal><!--#mcp--></div>
+
+<h2 id="commands" data-reveal>Commands</h2>
+<div class="code" data-reveal><pre><code>ledge check  level.lvl|scene.tscn [--json]   play it headless, list what is wrong (exit 1 if anything, 3 if unknown)
+ledge solve  level.lvl [-o trace.txt]    print a winning input sequence, e.g. R31 RJ17 R79
+ledge play   level.lvl --inputs "R30 RJ14"   replay inputs, report win or death
+ledge play   level.lvl --web             write a single-file browser build and open it
+ledge render level.lvl -o shot.png       level with diagnostics marked and the solver's path
+ledge render level.lvl -o run.gif        animation of the solver's run
+ledge new    -o level.lvl [--mode topdown]
+ledge import scene.tscn | map.ldtk | map.tmj | map.tmx [-o level.lvl]
+ledge export fixed.lvl --into scene.tscn   write a fixed level back into the Godot scene
+ledge mcp                                MCP server on stdio
+ledge bench  level.lvl...                check time and playthroughs per second</code></pre></div>
+
+<h2 data-reveal>Questions</h2>
+<div class="faq" data-reveal>
+<details><summary>macOS says ledge cannot be opened. What do I do?</summary><div class="a"><p>Run <code>xattr -d com.apple.quarantine ledge</code> once. The binaries are not signed; curl downloads do not set the flag.</p></div></details>
+</div>
+<div class="more" data-reveal><p>Next: <a href="{{R}}claude-code-godot/">connect Claude Code to Godot</a>, or <a href="{{R}}play/?l=sky-climb">play a level nobody can finish</a> in the browser. All builds are on the <a href="https://github.com/mikamika06/ledge/releases/latest">latest release</a>.</p></div>
+</article>
+</div>
+</main>
+<!--#footer-->
+</body>
+</html>

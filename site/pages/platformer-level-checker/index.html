@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can a player finish your platformer level? Check it</title>
+<meta name="description" content="Ledge plays your 2D level with real physics and reports unreachable goals, gaps too wide and softlocks, with the jump each one needs. Godot, LDtk or Tiled.">
+<link rel="canonical" href="{{URL}}">
+<meta property="og:title" content="Can a player finish your level?">
+<meta property="og:description" content="Ledge searches every physics state of a 2D level and names the jump, gap or door that stops the player. Godot, LDtk, Tiled.">
+<!--#og-->
+<!--#head-->
+<!--#crumbs:Platformer level checker-->
+<!--#faq-ld-->
+</head>
+<body>
+<!--#nav-->
+<main id="main">
+<section class="page-hero">
+<div class="wrap">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="{{R}}">Ledge</a> / Platformer level checker</nav>
+<h1>Check whether a platformer level can be finished</h1>
+<p class="first">A platformer level is broken when no input sequence reaches the goal. Ledge searches every reachable physics state of your level and says whether it can be finished, in how many seconds, and with how many coins. When it cannot, it names the jump, gap, door or enemy that stops the player, and how far off it is.</p>
+</div>
+</section>
+<div class="wrap">
+<article class="prose" style="max-width:none">
+<h2 data-reveal>What it finds</h2>
+<p data-reveal style="max-width:760px">Pick a problem to see Ledge&rsquo;s render of the test level it comes from, with the marks and the solver&rsquo;s route. Every number comes from re-running the solver with changed physics or a changed map until the target becomes reachable.</p>
+<div class="finds" data-finds>
+<ol role="tablist" aria-label="Problems Ledge finds" aria-orientation="vertical" data-reveal>
+<li role="presentation"><button role="tab" aria-selected="true" data-img="coin_unreachable" data-cap="&lt;code&gt;ledge render tests/levels/coin_unreachable.lvl&lt;/code&gt;: the level with its marks and the solver&amp;rsquo;s route"><span class="p">Goal or item out of jump range</span><span class="m">unreachable: coin at (11,2) needs a 3.2-tile jump, max is 3.0 (from (8,6))</span></button></li>
+<li role="presentation"><button role="tab" aria-selected="false" tabindex="-1" data-img="gap_too_wide" data-cap="&lt;code&gt;ledge render tests/levels/gap_too_wide.lvl&lt;/code&gt;"><span class="p">Gap too wide</span><span class="m">unreachable: goal at (19,6) needs a 6.2-tile gap jump, max is 5.8 (from (8,6))</span></button></li>
+<li role="presentation"><button role="tab" aria-selected="false" tabindex="-1" data-img="softlock_key" data-cap="&lt;code&gt;ledge render tests/levels/softlock_key.lvl&lt;/code&gt;"><span class="p">Softlock</span><span class="m">softlock: after taking the key at (5,11) the player cannot return (dropping from (4,6) into (4,11)-(7,11) is one-way); climbing out needs a 4.8-tile jump, max is 3.0</span></button></li>
+<li role="presentation"><button role="tab" aria-selected="false" tabindex="-1" data-img="coins_skipped" data-cap="&lt;code&gt;ledge render tests/levels/coins_skipped.lvl&lt;/code&gt;"><span class="p">Coins only reachable by giving up</span><span class="m">goal reachable, but only by skipping 1 of 2 coins</span></button></li>
+<li role="presentation"><button role="tab" aria-selected="false" tabindex="-1" data-img="enemy_blocks" data-cap="&lt;code&gt;ledge render tests/levels/enemy_blocks.lvl&lt;/code&gt;"><span class="p">Spikes, enemies, ceilings, doors on the only path</span><span class="m">the enemy patrolling (5,4)-(14,4) blocks the only path to the goal at (18,4)</span></button></li>
+<li role="presentation"><button role="tab" aria-selected="false" tabindex="-1" data-img="softlock_key" data-cap="&lt;code&gt;ledge render tests/levels/softlock_key.lvl&lt;/code&gt;: the door is marked NEVER OPENS"><span class="p">A door nobody can open</span><span class="m">the door at (14,6) is never opened: no key is left when the player reaches it</span></button></li>
+</ol>
+<figure class="view" data-reveal style="--d:120">
+<div class="frame" role="tabpanel" aria-label="Ledge's render of the level">
+<img class="on" data-img="coin_unreachable" src="{{R}}assets/finds/coin_unreachable.png" width="768" height="374" loading="lazy" decoding="async" alt="Ledge's render of a level where a coin is out of jump range, marked unreachable">
+<img data-img="gap_too_wide" src="{{R}}assets/finds/gap_too_wide.png" width="704" height="310" loading="lazy" decoding="async" alt="Ledge's render of a level whose gap is too wide to jump, marked unreachable">
+<img data-img="softlock_key" src="{{R}}assets/finds/softlock_key.png" width="704" height="438" loading="lazy" decoding="async" alt="Ledge's render of a level with a key in a pit marked softlock and a door marked never opens">
+<img data-img="coins_skipped" src="{{R}}assets/finds/coins_skipped.png" width="768" height="406" loading="lazy" decoding="async" alt="Ledge's render of a level where one coin can only be taken by giving up the goal">
+<img data-img="enemy_blocks" src="{{R}}assets/finds/enemy_blocks.png" width="704" height="214" loading="lazy" decoding="async" alt="Ledge's render of a level where a patrolling enemy blocks the only path">
+</div>
+<figcaption data-cap><code>ledge render tests/levels/coin_unreachable.lvl</code>: the level with its marks and the solver&rsquo;s route</figcaption>
+</figure>
+</div>
+</article>
+<article class="prose">
+<h2 data-reveal>Godot, LDtk and Tiled levels</h2>
+<p data-reveal>Godot 4 scenes are read directly: <code>ledge check level.tscn</code> uses the TileMapLayer, the TileSet collision, the player script and the project gravity, and answers in Godot cells and pixels. LDtk and Tiled maps (JSON and TMX) convert with <code>ledge import</code>, with a note for every decision; isometric and hexagonal maps are refused with a clear error.</p>
+<div class="code" data-reveal><button class="copy" type="button">Copy</button><pre><code>ledge check level.tscn
+ledge import map.ldtk -o level.lvl
+ledge check level.lvl</code></pre></div>
+
+<h2 data-reveal>Ledge&rsquo;s own level format</h2>
+<p data-reveal>Ledge is also a small 2D engine with a plain-text level format, so an agent can write a level from nothing and check it the same way:</p>
+<div class="code" data-reveal><pre><code>name: Sky steps
+map:
+############################
+#..........................#
+#.....................G....#
+#..........o.........####..#
+#.........###.......o......#
+#...o..............###.....#
+#@.........................#
+############################</code></pre></div>
+<p data-reveal><code>#</code> solid, <code>=</code> one-way platform, <code>H</code> ladder, <code>^</code> spikes, <code>@</code> start, <code>G</code> goal, <code>o</code> coin, <code>k</code> key, <code>D</code> door, <code>E</code> enemy, <code>M</code> moving platform, <code>~</code> and <code>|</code> mover tracks. Header keys set jump height, run speed, mover speed, time limit and whether all coins are required. <a href="https://github.com/mikamika06/ledge/blob/main/AGENTS.md">AGENTS.md</a> is the full guide; the MCP tool <code>level_guide</code> returns it.</p>
+<div class="code" data-reveal><pre class="out wait"><span>$ ledge check demo/sky-v1.lvl</span><span>demo/sky-v1.lvl: 28x11 platformer, jump 3.0 tiles, gap 5.8 tiles, run 6.0 tiles/s</span><span><span class="k-err">  error </span>  unreachable: goal at (22,3) needs a 3.8-tile jump, max is 3.0 (from (18,7))</span><span>          fix: lower the goal or add a step so no jump is taller than 3.0 tiles (or set `jump: 3.8`)</span><span><span class="k-err">  result</span>  NOT beatable</span></pre></div>
+
+<h2 data-reveal>How the solver works</h2>
+<p data-reveal>The physics is integer and fixed-step, 60 steps per second, so a run is a pure function of the level text and the input bytes. The solver is a breadth-first search over physics states with buckets sized from the physics constants. A diagnostic&rsquo;s number comes from searching again with stronger physics or a changed map until the target is reachable: <code>needs 3.8</code> means that with <code>jump: 3.8</code> it works and with 3.0 it does not.</p>
+<p data-reveal>Each search visits at most 12,000,000 states by default. When it stops there without an answer, the verdict is <code>unknown</code> and the exit code is 3: nothing has been proven, and Ledge does not guess a cause. <a href="{{R}}godot-jump-height/">How Ledge computes a Godot jump</a>.</p>
+
+<h2 data-reveal>Try it in the browser</h2>
+<p data-reveal>The <a href="{{R}}play/?l=sky-climb">browser build</a> opens on a level nobody can finish, with the checker&rsquo;s verdict on screen. Let the agent fix it, watch the solver&rsquo;s run, or open the editor, change the level and check again.</p>
+
+<h2 data-reveal>Questions</h2>
+<div class="faq" data-reveal>
+<details><summary>How do I know if my platformer level is beatable?</summary><div class="a"><p>Run <code>ledge check level.tscn</code> (or a Ledge, LDtk or Tiled level). It plays the level with the real physics and prints <code>beatable in N s</code> with the coins collected, or the reason it is not, such as a jump 0.8 tiles too high.</p></div></details>
+<details><summary>What is a softlock in a platformer?</summary><div class="a"><p>A state where the player is alive but can never reach the goal, for example after dropping into a pit they cannot climb out of. Ledge reports it with the place and the climb-out jump that would be needed.</p></div></details>
+<details><summary>Can Ledge check levels made in LDtk or Tiled?</summary><div class="a"><p>Yes. <code>ledge import map.ldtk</code> (or <code>.tmj</code>, <code>.tmx</code>) converts the map to a Ledge level, with a note for every decision; isometric and hexagonal maps are refused with a clear error.</p></div></details>
+</div>
+<div class="more" data-reveal><p>Back to the <a href="{{R}}">Ledge home page</a>, or <a href="{{R}}install/">install Ledge</a>.</p></div>
+</article>
+</div>
+</main>
+<!--#footer-->
+</body>
+</html>

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Godot MCP server that playtests your level: Ledge</title>
+<meta name="description" content="Most Godot MCP servers drive the editor. Ledge's MCP server plays the .tscn headless and tells the agent why the level can't be finished, with numbers.">
+<link rel="canonical" href="{{URL}}">
+<meta property="og:title" content="A Godot MCP server that plays your level">
+<meta property="og:description" content="Ledge's MCP server checks a Godot level headless and tells the agent why it can't be finished, with the fix. No editor needed.">
+<!--#og-->
+<!--#head-->
+<!--#crumbs:Godot MCP server-->
+<!--#faq-ld-->
+</head>
+<body>
+<!--#nav-->
+<main id="main">
+<section class="page-hero">
+<div class="wrap">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="{{R}}">Ledge</a> / Godot MCP server</nav>
+<h1>A Godot MCP server that plays your level</h1>
+<p class="first">Most Godot MCP servers connect an AI agent to the Godot editor, so it can open scenes, run the project and read the output. Ledge&rsquo;s MCP server does one other job: it plays your level headless with real physics and tells the agent whether anyone can finish it, and if not, which jump is too high and by how many pixels.</p>
+</div>
+</section>
+<div class="wrap">
+<article class="prose">
+
+<h2 data-reveal>Two kinds of Godot MCP server</h2>
+<div class="two">
+<div data-reveal><h3>Editor bridges</h3><p>They launch the Godot editor, run the project, capture its debug output and edit nodes in the scene tree. The agent builds and runs the game through them.</p></div>
+<div data-reveal style="--d:120"><h3>Ledge</h3><p>No editor. It reads the <code>.tscn</code> itself, searches every reachable physics state and returns a verdict with numbers. The agent&rsquo;s fix is written back with <code>level_edit</code> or <code>ledge export</code>.</p></div>
+</div>
+<p data-reveal>They do different jobs, so you can use both: an editor bridge to build and run the project, and Ledge to say whether the level can be finished and what to change.</p>
+
+<h2 data-reveal>Set it up</h2>
+<div data-reveal><!--#mcp--></div>
+<p data-reveal>Install the binary first: <a href="{{R}}install/">Install Ledge</a> has one line for Linux, macOS and Windows.</p>
+
+<h2 data-reveal>What the agent sees</h2>
+<p data-reveal>A <code>level_check</code> on Godot&rsquo;s own platformer demo, the same report the CLI prints:</p>
+<div class="code" data-reveal><pre class="out wait"><span>level/level.tscn: 35x24 platformer, jump 1.7 tiles, gap 3.9 tiles, run 4.7 tiles/s</span><span><span class="k-note">  godot </span>  1 cell = 64x64 px of `TileMapLayer`, Ledge (0,0) = Godot cell (-12,-11); JUMP_VELOCITY -725 rises 122.1 px (+1 air jump), WALK_SPEED 300 px/s</span><span><span class="k-note">  note  </span>  player: not in this scene; res://game_singleplayer.tscn instances it and adds `Player` at (90,636.5) px, which is used</span><span><span class="k-note">  note  </span>  enemies: enemy.gd and player.gd have no code that hurts the player (no die, damage, health, kill or scene reload), so 3 enemies are left out; Ledge's `E` kills on touch</span><span><span class="k-note">  note  </span>  goal: the scene has no goal (no node named Goal, Exit, Finish or Flag), so the coin farthest from the player, Coins/CoinsHorizontal1/Coin2 at (736,608) px, cell (23,20), is the goal; pick another with --goal NODE</span><span><span class="k-ok">  info  </span>  beatable in 10.9 s, 12 of 12 coins</span><span><span class="k-ok">  result</span>  beatable in 10.9 s, 12 of 12 coins</span><span>  checked 10270166 states in 3729 ms</span></pre></div>
+<p data-reveal>When a level cannot be finished, the report names the node, its Godot cell and pixel position, the rise the jump needs and the JUMP_VELOCITY that would reach it:</p>
+<div class="code" data-reveal><pre class="out wait"><span><span class="k-err">  error </span>  unreachable: goal at (26,3) needs a 2.8-tile jump, max is 2.4 (from (19,6))</span><span>          godot: `Flag` at Godot cell (26,3), (848,112) px, jumping from (624,224) px; needs a jump rising 97.6 px; JUMP_VELOCITY -400 rises 85 px, JUMP_VELOCITY -430 would do it</span><span><span class="k-err">  result</span>  NOT beatable</span></pre></div>
+<figure data-reveal><div class="shot"><img src="{{R}}assets/media/godot-platformer-demo.png" width="1120" height="790" loading="lazy" decoding="async" alt="Ledge's render of Godot's 2D platformer demo with the solver's route through all 12 coins"></div><figcaption><code>ledge render</code> on the same scene: the solver&rsquo;s route through all 12 coins.</figcaption></figure>
+
+<h2 data-reveal>What Ledge reads from a Godot project</h2>
+<ul data-reveal>
+<li>TileMapLayer and TileMap tiles, with the TileSet&rsquo;s collision polygons.</li>
+<li>Instanced scenes, grafted into the tree with their position and overrides.</li>
+<li>The player script&rsquo;s JUMP_VELOCITY, SPEED, double jump, coyote time, jump buffer and jump cut.</li>
+<li>The project gravity and physics ticks from <code>project.godot</code>.</li>
+<li>Coins, keys, doors and the goal, by node name, group, scene file or script.</li>
+</ul>
+<p data-reveal>Godot 3 scenes are refused with a message. Every decision the importer makes is a note in the report, so the agent can see what was guessed.</p>
+
+<h2 data-reveal>Questions</h2>
+<div class="faq" data-reveal>
+<details><summary>What is a Godot MCP server?</summary><div class="a"><p>A program that gives an AI agent such as Claude Code tools for working with a Godot project over the Model Context Protocol. Most connect to the Godot editor. Ledge&rsquo;s MCP server instead plays the level headless and reports whether it can be finished.</p></div></details>
+<details><summary>Does Ledge need the Godot editor installed?</summary><div class="a"><p>No. Ledge reads Godot 4 text scenes and the player script by itself. You only need Godot to keep editing and to run the full game.</p></div></details>
+<details><summary>Can I use Ledge together with another Godot MCP server?</summary><div class="a"><p>Yes. They do different jobs: an editor bridge lets the agent build and run the project, and Ledge tells it whether the level is beatable and what to change.</p></div></details>
+<details><summary>Does Ledge support Godot 3?</summary><div class="a"><p>No. A Godot 3 scene (<code>format=2</code>) is refused with a message saying to open and save it once in Godot 4.</p></div></details>
+</div>
+
+<div class="more" data-reveal>
+<p>Every Godot MCP server we know of is listed in <a href="https://mikamika06.github.io/awesome-app-mcp/#godot">Awesome App MCP</a>. To connect Claude Code step by step, see <a href="{{R}}claude-code-godot/">Connect Claude Code to Godot</a>; for what Ledge is as a whole, the <a href="{{R}}">Ledge home page</a>.</p>
+</div>
+</article>
+</div>
+</main>
+<!--#footer-->
+</body>
+</html>
