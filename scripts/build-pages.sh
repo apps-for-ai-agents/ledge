@@ -83,6 +83,7 @@ head = "\n".join([
     '<link rel="icon" href="../favicon-48.png" sizes="48x48" type="image/png">',
     '<link rel="apple-touch-icon" href="../apple-touch-icon.png">',
     '<script type="application/ld+json">' + json.dumps(crumbs, separators=(",", ":")) + '</script>',
+    '<script data-goatcounter="https://mikamika06.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>',
     '<style>h1.brand{font-size:inherit;margin:0}h1.brand a{color:inherit;text-decoration:none}h1.brand .sub{color:var(--mute);font-weight:500;letter-spacing:0}.legal{margin:0;padding:5px 18px 7px;font-size:11px;line-height:1.35;color:var(--mute);border-top:1px solid var(--line)}@media (max-width:720px){.legal{order:5;padding:4px 12px calc(6px + env(safe-area-inset-bottom))}}</style>',
 ])
 assert html.count("<title>Ledge</title>") == 1
