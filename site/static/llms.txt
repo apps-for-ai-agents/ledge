@@ -4,27 +4,27 @@
 
 ## Docs
 
-- [Ledge home page](https://mikamika06.github.io/ledge/): what Ledge finds, a real Claude Code session, the side by side with Godot, numbers
-- [A Godot MCP server that plays your level](https://mikamika06.github.io/ledge/godot-mcp/): the ten MCP tools and what Ledge reads from a Godot project
-- [Connect Claude Code to Godot](https://mikamika06.github.io/ledge/claude-code-godot/): setup, a first prompt, a real session
-- [Check whether a platformer level can be finished](https://mikamika06.github.io/ledge/platformer-level-checker/): diagnostics, Godot, LDtk and Tiled, the level format, the solver
-- [How high does a Godot CharacterBody2D jump?](https://mikamika06.github.io/ledge/godot-jump-height/): 85 px, not the 81.6 px of v^2/2g
-- [Install Ledge](https://mikamika06.github.io/ledge/install/): one line per OS, MCP config, commands
-- [Play in the browser](https://mikamika06.github.io/ledge/play/): a level nobody can finish, with the checker's verdict
-- [README](https://github.com/mikamika06/ledge/blob/main/README.md)
-- [AGENTS.md, the level guide for agents](https://github.com/mikamika06/ledge/blob/main/AGENTS.md)
-- [DESIGN.md](https://github.com/mikamika06/ledge/blob/main/DESIGN.md)
+- [Ledge home page](https://apps-for-ai-agents.github.io/ledge/): what Ledge finds, a real Claude Code session, the side by side with Godot, numbers
+- [A Godot MCP server that plays your level](https://apps-for-ai-agents.github.io/ledge/godot-mcp/): the ten MCP tools and what Ledge reads from a Godot project
+- [Connect Claude Code to Godot](https://apps-for-ai-agents.github.io/ledge/claude-code-godot/): setup, a first prompt, a real session
+- [Check whether a platformer level can be finished](https://apps-for-ai-agents.github.io/ledge/platformer-level-checker/): diagnostics, Godot, LDtk and Tiled, the level format, the solver
+- [How high does a Godot CharacterBody2D jump?](https://apps-for-ai-agents.github.io/ledge/godot-jump-height/): 85 px, not the 81.6 px of v^2/2g
+- [Install Ledge](https://apps-for-ai-agents.github.io/ledge/install/): one line per OS, MCP config, commands
+- [Play in the browser](https://apps-for-ai-agents.github.io/ledge/play/): a level nobody can finish, with the checker's verdict
+- [README](https://github.com/apps-for-ai-agents/ledge/blob/main/README.md)
+- [AGENTS.md, the level guide for agents](https://github.com/apps-for-ai-agents/ledge/blob/main/AGENTS.md)
+- [DESIGN.md](https://github.com/apps-for-ai-agents/ledge/blob/main/DESIGN.md)
 
 ## Install
 
-- Linux: `curl -L https://github.com/mikamika06/ledge/releases/latest/download/ledge-linux-x86_64.tar.gz | tar xz && sudo install ledge-linux-x86_64/ledge /usr/local/bin/`
-- macOS Apple silicon: `curl -L https://github.com/mikamika06/ledge/releases/latest/download/ledge-macos-arm64.tar.gz | tar xz && sudo install ledge-macos-arm64/ledge /usr/local/bin/`
-- macOS Intel: `curl -L https://github.com/mikamika06/ledge/releases/latest/download/ledge-macos-x86_64.tar.gz | tar xz && sudo install ledge-macos-x86_64/ledge /usr/local/bin/`
-- Windows (PowerShell): `Invoke-WebRequest https://github.com/mikamika06/ledge/releases/latest/download/ledge-windows-x86_64.zip -OutFile ledge.zip; Expand-Archive ledge.zip .; .\ledge-windows-x86_64\ledge.exe --version`
-- From source: `cargo install --git https://github.com/mikamika06/ledge ledge`
+- Linux: `curl -L https://github.com/apps-for-ai-agents/ledge/releases/latest/download/ledge-linux-x86_64.tar.gz | tar xz && sudo install ledge-linux-x86_64/ledge /usr/local/bin/`
+- macOS Apple silicon: `curl -L https://github.com/apps-for-ai-agents/ledge/releases/latest/download/ledge-macos-arm64.tar.gz | tar xz && sudo install ledge-macos-arm64/ledge /usr/local/bin/`
+- macOS Intel: `curl -L https://github.com/apps-for-ai-agents/ledge/releases/latest/download/ledge-macos-x86_64.tar.gz | tar xz && sudo install ledge-macos-x86_64/ledge /usr/local/bin/`
+- Windows (PowerShell): `Invoke-WebRequest https://github.com/apps-for-ai-agents/ledge/releases/latest/download/ledge-windows-x86_64.zip -OutFile ledge.zip; Expand-Archive ledge.zip .; .\ledge-windows-x86_64\ledge.exe --version`
+- From source: `cargo install --git https://github.com/apps-for-ai-agents/ledge ledge`
 - Claude Code: `claude mcp add ledge -- ledge mcp`
 
 ## Optional
 
-- [Repository](https://github.com/mikamika06/ledge)
-- [Latest release](https://github.com/mikamika06/ledge/releases/latest)
+- [Repository](https://github.com/apps-for-ai-agents/ledge)
+- [Latest release](https://github.com/apps-for-ai-agents/ledge/releases/latest)

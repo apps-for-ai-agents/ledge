@@ -52,14 +52,14 @@ html = open(src, encoding="utf-8").read()
 tag = '<script id="ledge-levels" type="application/json"></script>'
 assert html.count(tag) == 1, "web/index.html must contain the ledge-levels tag once"
 html = html.replace(tag, '<script id="ledge-levels" type="application/json">' + cfg + '</script>')
-url = "https://mikamika06.github.io/ledge/play/"
+url = "https://apps-for-ai-agents.github.io/ledge/play/"
 title = "Play Ledge in the browser: a level nobody can finish"
 desc = "Ledge's browser build opens on Sky Climb, a Godot scene nobody can finish, with the checker's verdict on screen. Watch the solver, edit the level, check again."
 og_desc = "A Godot scene nobody can finish, with Ledge's verdict on screen. Let the agent fix it, watch the solver, or edit the level and check again."
 alt = "Ledge finds the jump that is too high in a Godot level"
-img = "https://mikamika06.github.io/ledge/social-preview.png"
+img = "https://apps-for-ai-agents.github.io/ledge/social-preview.png"
 crumbs = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
-    {"@type": "ListItem", "position": 1, "name": "Ledge", "item": "https://mikamika06.github.io/ledge/"},
+    {"@type": "ListItem", "position": 1, "name": "Ledge", "item": "https://apps-for-ai-agents.github.io/ledge/"},
     {"@type": "ListItem", "position": 2, "name": "Play in the browser", "item": url}]}
 head = "\n".join([
     f"<title>{title}</title>",

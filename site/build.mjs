@@ -10,7 +10,7 @@ if (!out) {
   console.error('usage: node site/build.mjs <out-dir>')
   process.exit(2)
 }
-const BASE = 'https://mikamika06.github.io/ledge/'
+const BASE = 'https://apps-for-ai-agents.github.io/ledge/'
 const PREFIX = '/ledge/'
 const read = (p) => readFileSync(p, 'utf8')
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')

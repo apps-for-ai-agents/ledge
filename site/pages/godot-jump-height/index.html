@@ -29,7 +29,7 @@
 <figure class="arc" data-reveal style="margin-top:8px"><!--#arc:big--><figcaption>Each dot is one physics tick of the template&rsquo;s running jump (SPEED 300, so 5 px a tick to the right). The dashed curve is the parabola that v&sup2;/2g describes.</figcaption></figure>
 
 <h2 data-reveal>The measurement</h2>
-<p data-reveal>Godot 4.8 headless (<code>--headless --fixed-fps 60</code>), a SceneTree script that loads <code>player.tscn</code> on a floor, presses <code>ui_accept</code> for one physics tick and records the lowest <code>position.y</code>: the player rose 85.068 px and ran 300.000 px/s. Ledge, reading the same script, reports 85 px and 300 px/s. The method is in <a href="https://github.com/mikamika06/ledge/blob/main/DESIGN.md#godot-scenes-ledge-importgodot">DESIGN.md</a>.</p>
+<p data-reveal>Godot 4.8 headless (<code>--headless --fixed-fps 60</code>), a SceneTree script that loads <code>player.tscn</code> on a floor, presses <code>ui_accept</code> for one physics tick and records the lowest <code>position.y</code>: the player rose 85.068 px and ran 300.000 px/s. Ledge, reading the same script, reports 85 px and 300 px/s. The method is in <a href="https://github.com/apps-for-ai-agents/ledge/blob/main/DESIGN.md#godot-scenes-ledge-importgodot">DESIGN.md</a>.</p>
 
 <h2 data-reveal>Why v&sup2;/2g is off</h2>
 <p data-reveal>v&sup2;/2g is the rise of a body whose velocity changes continuously. The template&rsquo;s script runs 60 times a second. On the take-off tick it sets <code>velocity.y = JUMP_VELOCITY</code> while the body is on the floor, so no gravity is added, and <code>move_and_slide()</code> moves it the full 400 / 60 px. On every later tick, gravity (980 / 60 px/s) is added first and then the body moves. Summing the rising ticks:</p>

@@ -41,7 +41,7 @@
 <p data-reveal>Claude Code calls <code>level_check</code>, reads which jump, gap or door stops the player and by how much, edits the level with <code>level_edit</code> and gets the new verdict back with the edit.</p>
 
 <h2 data-reveal>What happened in a real session</h2>
-<p data-reveal>Claude Code with only the ledge MCP server, on <a href="https://github.com/mikamika06/ledge/tree/main/demo/godot/sky-climb">a scene built from Godot&rsquo;s CharacterBody2D template</a>. The steps light up as the recording plays.</p>
+<p data-reveal>Claude Code with only the ledge MCP server, on <a href="https://github.com/apps-for-ai-agents/ledge/tree/main/demo/godot/sky-climb">a scene built from Godot&rsquo;s CharacterBody2D template</a>. The steps light up as the recording plays.</p>
 <div class="session" data-session style="grid-template-columns:1fr;margin-top:26px">
 <div class="vid" data-reveal>
 <video muted loop playsinline preload="none" poster="{{R}}assets/media/session-poster.webp" width="1280" height="720" aria-label="Godot 4.8 shows a scene nobody can finish; Claude Code with the ledge MCP server finds the 98 px jump and fixes the scene; Godot 4.8 replays Ledge's winning inputs and reaches the flag"><source src="{{R}}assets/media/session.mp4" type="video/mp4"></video>
@@ -53,7 +53,7 @@
 <li class="ok" data-from="9.8" data-to="15"><h3>Godot 4.8 replays the inputs</h3><p>Ledge&rsquo;s winning inputs, fed to Godot 4.8, reach the flag with 4 of 4 coins.</p></li>
 </ol>
 </div>
-<p data-reveal>3 tool calls, 9 s. The full <a href="https://github.com/mikamika06/ledge/blob/main/demo/hero/sky-climb/transcript.md">transcript</a> has every call and result.</p>
+<p data-reveal>3 tool calls, 9 s. The full <a href="https://github.com/apps-for-ai-agents/ledge/blob/main/demo/hero/sky-climb/transcript.md">transcript</a> has every call and result.</p>
 
 <h2 data-reveal>Claude Code with Godot alone, and with Ledge</h2>
 <p data-reveal>One run each: the same model (Claude Code, Opus 5.5) in the same clean harness, with Godot 4.8 (headless) on one side and the ledge binary and MCP server on the other.</p>
@@ -69,7 +69,7 @@
 <div class="lane ledge"><span class="who">Claude Code + Ledge</span><div class="track"><div class="fill" style="--w:4.98%"></div><span class="t">55 s</span></div><p class="note">$0.26, 3 tool calls. A 26x20 level proven finishable (16.6 s, 8 of 8 coins).</p></div>
 </article>
 </div>
-<p data-reveal>Godot made the richer game, and Ledge does not replace it. <a href="https://github.com/mikamika06/ledge/tree/main/demo/side-by-side">Transcripts and outputs</a>.</p>
+<p data-reveal>Godot made the richer game, and Ledge does not replace it. <a href="https://github.com/apps-for-ai-agents/ledge/tree/main/demo/side-by-side">Transcripts and outputs</a>.</p>
 
 <h2 data-reveal>Other ways to connect Claude Code to Godot</h2>
 <p data-reveal>Editor MCP servers and skills exist for building and running the project: they open the editor, run the game and read its output. Ledge adds the playtest: a verdict on whether the level can be finished, and the number that says why not. See <a href="{{R}}godot-mcp/">the two kinds of Godot MCP server</a>.</p>
@@ -83,7 +83,7 @@
 </div>
 
 <div class="more" data-reveal>
-<p>For 3D games, <a href="https://mikamika06.github.io/playset/">Playset</a> lets Claude Code write the game and has bots playtest it at three skill levels. To let an agent build in a voxel world, try <a href="https://mikamika06.github.io/voxyard/">voxyard</a>.</p>
+<p>For 3D games, <a href="https://apps-for-ai-agents.github.io/playset/">Playset</a> lets Claude Code write the game and has bots playtest it at three skill levels. To let an agent build in a voxel world, try <a href="https://apps-for-ai-agents.github.io/voxyard/">voxyard</a>.</p>
 <p>Back to the <a href="{{R}}">Ledge home page</a>, or <a href="{{R}}install/">install Ledge</a>.</p>
 </div>
 </article>

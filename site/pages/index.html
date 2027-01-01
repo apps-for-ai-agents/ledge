@@ -14,7 +14,7 @@
 <link rel="preload" href="{{R}}assets/hero/poster.png" as="image" fetchpriority="high">
 <script src="{{R}}assets/hero.js" defer></script>
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Ledge","description":"A 1.2 MB 2D engine and level checker for AI agents. It plays a Godot level headless and says why nobody can finish it: unreachable goals, softlocks, impossible jumps, in Godot pixels. CLI, MCP server and browser build.","applicationCategory":"DeveloperApplication","applicationSubCategory":"Game level checker and MCP server for AI agents","operatingSystem":"Linux, macOS, Windows, Web browser","softwareVersion":"0.1.0","datePublished":"2026-12-23","fileSize":"1.2 MB","downloadUrl":"https://github.com/mikamika06/ledge/releases/latest","installUrl":"https://mikamika06.github.io/ledge/install/","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isAccessibleForFree":true,"license":"https://github.com/mikamika06/ledge/blob/main/LICENSE","url":"https://mikamika06.github.io/ledge/","codeRepository":"https://github.com/mikamika06/ledge","sameAs":["https://github.com/mikamika06/ledge"],"image":"https://mikamika06.github.io/ledge/social-preview.png","screenshot":["https://raw.githubusercontent.com/mikamika06/ledge/main/docs/godot-platformer-demo.png","https://raw.githubusercontent.com/mikamika06/ledge/main/docs/side-by-side.png"],"author":{"@type":"Person","name":"mikamika06","url":"https://github.com/mikamika06"}}
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Ledge","description":"A 1.2 MB 2D engine and level checker for AI agents. It plays a Godot level headless and says why nobody can finish it: unreachable goals, softlocks, impossible jumps, in Godot pixels. CLI, MCP server and browser build.","applicationCategory":"DeveloperApplication","applicationSubCategory":"Game level checker and MCP server for AI agents","operatingSystem":"Linux, macOS, Windows, Web browser","softwareVersion":"0.1.0","datePublished":"2026-12-23","fileSize":"1.2 MB","downloadUrl":"https://github.com/apps-for-ai-agents/ledge/releases/latest","installUrl":"https://apps-for-ai-agents.github.io/ledge/install/","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isAccessibleForFree":true,"license":"https://github.com/apps-for-ai-agents/ledge/blob/main/LICENSE","url":"https://apps-for-ai-agents.github.io/ledge/","codeRepository":"https://github.com/apps-for-ai-agents/ledge","sameAs":["https://github.com/apps-for-ai-agents/ledge"],"image":"https://apps-for-ai-agents.github.io/ledge/social-preview.png","screenshot":["https://raw.githubusercontent.com/apps-for-ai-agents/ledge/main/docs/godot-platformer-demo.png","https://raw.githubusercontent.com/apps-for-ai-agents/ledge/main/docs/side-by-side.png"],"author":{"@type":"Person","name":"mikamika06","url":"https://github.com/mikamika06"}}
 </script>
 <!--#faq-ld-->
 <script data-goatcounter="https://mikamika06.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
@@ -71,7 +71,7 @@
 <li data-from="8.1" data-to="9.8"><h3>The answer</h3><p>&ldquo;The last climb to the flag needed a 97.6 px jump but JUMP_VELOCITY -400 only rises 85 px, so I moved the top platform (cells 24&ndash;27) down one row along with <code>Flag</code> and <code>Coin4</code>, and ledge now beats <code>level.tscn</code> in 2.5 s with all 4 coins.&rdquo;</p></li>
 <li class="ok" data-from="9.8" data-to="15"><h3>Godot 4.8 replays the inputs</h3><p>Ledge&rsquo;s winning inputs, fed to Godot 4.8, reach the flag with 4 of 4 coins.</p></li>
 </ol>
-<p class="meta">3 tool calls, 9 s. Read the <a href="https://github.com/mikamika06/ledge/blob/main/demo/hero/sky-climb/transcript.md">transcript</a> or open the <a href="https://github.com/mikamika06/ledge/tree/main/demo/godot/sky-climb">scene</a>.</p>
+<p class="meta">3 tool calls, 9 s. Read the <a href="https://github.com/apps-for-ai-agents/ledge/blob/main/demo/hero/sky-climb/transcript.md">transcript</a> or open the <a href="https://github.com/apps-for-ai-agents/ledge/tree/main/demo/godot/sky-climb">scene</a>.</p>
 </div>
 </div>
 </div>
@@ -83,7 +83,7 @@
 <p class="intro" data-reveal>On Godot&rsquo;s own platformer demo (macOS arm64 shown; other platforms under <a href="{{R}}install/">Install</a>):</p>
 <div class="split">
 <div data-reveal>
-<div class="code"><button class="copy" type="button">Copy</button><pre><code>curl -L https://github.com/mikamika06/ledge/releases/latest/download/ledge-macos-arm64.tar.gz | tar xz
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>curl -L https://github.com/apps-for-ai-agents/ledge/releases/latest/download/ledge-macos-arm64.tar.gz | tar xz
 git clone -q --depth 1 --filter=blob:none --sparse https://github.com/godotengine/godot-demo-projects
 git -C godot-demo-projects sparse-checkout set 2d/platformer
 ./ledge-macos-arm64/ledge check godot-demo-projects/2d/platformer/level/level.tscn</code></pre></div>
@@ -100,7 +100,7 @@ git -C godot-demo-projects sparse-checkout set 2d/platformer
 <section class="block" id="vs-godot">
 <div class="wrap">
 <h2 data-reveal>Side by side with Godot</h2>
-<p class="intro" data-reveal>One run each: the same model (Claude Code, Opus 5.5) in the same clean harness: a new empty folder, no CLAUDE.md or memory, the tools Bash, Read, Write, Edit, Glob and Grep, plus Godot 4.8 (headless) on one side and the ledge binary and MCP server on the other. <a href="https://github.com/mikamika06/ledge/tree/main/demo/side-by-side">Transcripts and outputs</a>.</p>
+<p class="intro" data-reveal>One run each: the same model (Claude Code, Opus 5.5) in the same clean harness: a new empty folder, no CLAUDE.md or memory, the tools Bash, Read, Write, Edit, Glob and Grep, plus Godot 4.8 (headless) on one side and the ledge binary and MCP server on the other. <a href="https://github.com/apps-for-ai-agents/ledge/tree/main/demo/side-by-side">Transcripts and outputs</a>.</p>
 <div class="race">
 <article class="task" data-reveal>
 <h3>Sky Climb<small>&ldquo;players can&rsquo;t reach the flag in level.tscn; find out why, then fix the level&rdquo;</small></h3>
@@ -155,7 +155,7 @@ git -C godot-demo-projects sparse-checkout set 2d/platformer
 <section class="block" id="numbers">
 <div class="wrap">
 <h2 data-reveal>Numbers</h2>
-<p class="intro" data-reveal>How each one was measured is in <a href="https://github.com/mikamika06/ledge/blob/main/DESIGN.md">DESIGN.md</a>.</p>
+<p class="intro" data-reveal>How each one was measured is in <a href="https://github.com/apps-for-ai-agents/ledge/blob/main/DESIGN.md">DESIGN.md</a>.</p>
 <div class="nums">
 <div class="num" data-reveal>
 <div class="big">85 px <small>against 85.07 px</small></div>

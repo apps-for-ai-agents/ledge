@@ -20,7 +20,7 @@ on the fixed scene and reaching the flag with all 4 coins.
 On Godot's own platformer demo (macOS arm64 shown; other platforms under Install):
 
 ```
-curl -L https://github.com/mikamika06/ledge/releases/latest/download/ledge-macos-arm64.tar.gz | tar xz
+curl -L https://github.com/apps-for-ai-agents/ledge/releases/latest/download/ledge-macos-arm64.tar.gz | tar xz
 git clone -q --depth 1 --filter=blob:none --sparse https://github.com/godotengine/godot-demo-projects
 git -C godot-demo-projects sparse-checkout set 2d/platformer
 ./ledge-macos-arm64/ledge check godot-demo-projects/2d/platformer/level/level.tscn
@@ -44,7 +44,7 @@ the solver's route through all 12 coins:
 
 Change `JUMP_VELOCITY` in `player/player.gd` or move a platform in the editor, and check again.
 
-Or [try it in the browser](https://mikamika06.github.io/ledge/play/): it opens on a level nobody can
+Or [try it in the browser](https://apps-for-ai-agents.github.io/ledge/play/): it opens on a level nobody can
 finish, with the checker's verdict on screen.
 
 ## Side by side with Godot
@@ -89,31 +89,31 @@ play with the keyboard or on a phone.
 Linux x86_64:
 
 ```
-curl -L https://github.com/mikamika06/ledge/releases/latest/download/ledge-linux-x86_64.tar.gz | tar xz && sudo install ledge-linux-x86_64/ledge /usr/local/bin/
+curl -L https://github.com/apps-for-ai-agents/ledge/releases/latest/download/ledge-linux-x86_64.tar.gz | tar xz && sudo install ledge-linux-x86_64/ledge /usr/local/bin/
 ```
 
 macOS, Apple silicon:
 
 ```
-curl -L https://github.com/mikamika06/ledge/releases/latest/download/ledge-macos-arm64.tar.gz | tar xz && sudo install ledge-macos-arm64/ledge /usr/local/bin/
+curl -L https://github.com/apps-for-ai-agents/ledge/releases/latest/download/ledge-macos-arm64.tar.gz | tar xz && sudo install ledge-macos-arm64/ledge /usr/local/bin/
 ```
 
 macOS, Intel:
 
 ```
-curl -L https://github.com/mikamika06/ledge/releases/latest/download/ledge-macos-x86_64.tar.gz | tar xz && sudo install ledge-macos-x86_64/ledge /usr/local/bin/
+curl -L https://github.com/apps-for-ai-agents/ledge/releases/latest/download/ledge-macos-x86_64.tar.gz | tar xz && sudo install ledge-macos-x86_64/ledge /usr/local/bin/
 ```
 
 Windows (PowerShell):
 
 ```
-Invoke-WebRequest https://github.com/mikamika06/ledge/releases/latest/download/ledge-windows-x86_64.zip -OutFile ledge.zip; Expand-Archive ledge.zip .; .\ledge-windows-x86_64\ledge.exe --version
+Invoke-WebRequest https://github.com/apps-for-ai-agents/ledge/releases/latest/download/ledge-windows-x86_64.zip -OutFile ledge.zip; Expand-Archive ledge.zip .; .\ledge-windows-x86_64\ledge.exe --version
 ```
 
 From source, with Rust (tested with 1.100):
 
 ```
-cargo install --git https://github.com/mikamika06/ledge ledge
+cargo install --git https://github.com/apps-for-ai-agents/ledge ledge
 ```
 
 The macOS binaries are not signed. If you downloaded the archive with a browser and macOS refuses
